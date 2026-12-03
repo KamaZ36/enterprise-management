@@ -348,6 +348,8 @@ const LOSS_TITLES: Record<string, string> = {
   defect: "Брак",
 };
 
+import { ElMessage } from "element-plus";
+
 const api = useApi();
 const route = useRoute();
 const { can } = useCurrentUser();
@@ -530,6 +532,11 @@ function messageOf(failure: unknown, fallback: string): string {
   return payload?.message ?? fallback;
 }
 
+function showError(message: string): void {
+  error.value = message;
+  ElMessage.error(message);
+}
+
 async function load(): Promise<void> {
   pending.value = true;
   error.value = "";
@@ -567,9 +574,8 @@ async function persistActuals(): Promise<boolean> {
   );
 
   if (!response.ok) {
-    error.value = messageOf(
-      failure,
-      `Не удалось сохранить факт: ${response.status}`,
+    showError(
+      messageOf(failure, `Не удалось сохранить факт: ${response.status}`),
     );
 
     return false;
@@ -583,6 +589,7 @@ async function saveActuals(): Promise<void> {
 
   try {
     if (await persistActuals()) {
+      ElMessage.success("Факт сохранён");
       await load();
     }
   } finally {
@@ -615,9 +622,8 @@ async function saveVetis(): Promise<void> {
     );
 
     if (!response.ok) {
-      error.value = messageOf(
-        failure,
-        `Не удалось сохранить ВетИС: ${response.status}`,
+      showError(
+        messageOf(failure, `Не удалось сохранить ВетИС: ${response.status}`),
       );
       return;
     }
@@ -630,7 +636,7 @@ async function saveVetis(): Promise<void> {
 
 async function askPostOrder(): Promise<void> {
   if (!canFinish.value) {
-    error.value = finishHint.value;
+    showError(finishHint.value);
     return;
   }
 
@@ -659,10 +665,14 @@ async function finishProduction(): Promise<void> {
     );
 
     if (!response.ok) {
-      error.value = messageOf(
-        failure,
-        `Не удалось завершить производство: ${response.status}`,
+      showError(
+        messageOf(
+          failure,
+          `Не удалось завершить производство: ${response.status}`,
+        ),
       );
+    } else {
+      ElMessage.success("Производство проведено");
     }
 
     await load();
@@ -695,14 +705,17 @@ async function unpostOrder(): Promise<void> {
     );
 
     if (!response.ok) {
-      error.value = messageOf(
-        failure,
-        `Не удалось отменить проведение: ${response.status}`,
+      showError(
+        messageOf(
+          failure,
+          `Не удалось отменить проведение: ${response.status}`,
+        ),
       );
       await load();
       return;
     }
 
+    ElMessage.success("Проведение отменено");
     await load();
   } finally {
     unposting.value = false;
@@ -720,10 +733,13 @@ async function cancelOrder(): Promise<void> {
     );
 
     if (!response.ok) {
-      error.value = messageOf(failure, `Не удалось отменить: ${response.status}`);
+      showError(
+        messageOf(failure, `Не удалось отменить: ${response.status}`),
+      );
       return;
     }
 
+    ElMessage.success("Задание отменено");
     await load();
   } finally {
     cancelling.value = false;
