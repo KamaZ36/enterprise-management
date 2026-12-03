@@ -345,6 +345,30 @@ class ProductionOrder:
     def losses(self) -> list[ProductionOrderLine]:
         return [line for line in self._lines if line.role is SpecLineRole.LOSS]
 
+    def add_component(
+        self, *, nomenclature_id: UUID, quantity: Decimal
+    ) -> UUID:
+        """Добавляет вход в черновик задания.
+
+        Нужно, когда в техкарте не хватило строки или ручное задание
+        создали без части сырья. Партию цех выберет в карточке.
+        """
+        if not self.is_draft:
+            raise ProductionOrderNotDraftError()
+        if quantity <= 0:
+            raise InvalidProductionLineQuantityError()
+
+        line = ProductionOrderLine(
+            id=uuid7(),
+            role=SpecLineRole.COMPONENT,
+            planned_quantity=quantity,
+            actual_quantity=quantity,
+            nomenclature_id=nomenclature_id,
+        )
+        self._lines = [*self._lines, line]
+
+        return line.id
+
     def set_actual(self, line_id: UUID, quantity: Decimal) -> None:
         if not self.is_draft:
             raise ProductionOrderNotDraftError()

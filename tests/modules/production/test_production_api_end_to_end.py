@@ -510,3 +510,79 @@ async def test_manual_order_without_tech_card(
     ]
     assert manual_rows
     assert any(row["product_name"] == "Колбаса" for row in manual_rows)
+
+
+async def test_component_can_be_added_to_draft_order(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """Вход можно добавить в уже созданное задание: техкарта часто неполная."""
+
+    org_unit_id = await _create_location(client, db_session)
+    meat_id = await _create_nomenclature(client, name="Говядина")
+    salt_id = await _create_nomenclature(client, name="Соль")
+    main_id = await _create_nomenclature(client, name="Колбаса")
+
+    await _receive(client, org_unit_id, meat_id, quantity="10", unit_cost="400")
+    await _receive(client, org_unit_id, salt_id, quantity="1", unit_cost="50")
+
+    created = await client.post(
+        "/api/production/orders",
+        json={
+            "org_unit_id": org_unit_id,
+            "occurred_at": OCCURRED_AT,
+            "components": [{"nomenclature_id": meat_id, "quantity": "10"}],
+            "outputs": [{"nomenclature_id": main_id}],
+        },
+    )
+    assert created.status_code == 201, created.text
+    order_id = created.json()["id"]
+
+    added = await client.post(
+        f"/api/production/orders/{order_id}/components",
+        json={"nomenclature_id": salt_id, "quantity": "0.5"},
+    )
+    assert added.status_code == 200, added.text
+    line_id = added.json()["id"]
+
+    detail = (await client.get(f"/api/production/orders/{order_id}")).json()
+    components = [line for line in detail["lines"] if line["role"] == "component"]
+    assert len(components) == 2
+
+    salt = next(line for line in components if line["id"] == line_id)
+    assert salt["nomenclature_id"] == salt_id
+    assert Decimal(salt["planned_quantity"]) == Decimal("0.5")
+    assert Decimal(salt["actual_quantity"]) == Decimal("0.5")
+
+    output_line = next(
+        line for line in detail["lines"] if line["role"] == "output"
+    )
+    updated = await client.patch(
+        f"/api/production/orders/{order_id}",
+        json={"actuals": [{"line_id": output_line["id"], "quantity": "9.5"}]},
+    )
+    assert updated.status_code == 200, updated.text
+
+    posted = await client.post(f"/api/production/orders/{order_id}/post")
+    assert posted.status_code == 200, posted.text
+
+    assert Decimal(
+        (await _balance(client, org_unit_id, meat_id))["quantity"]
+    ) == Decimal(0)
+    assert Decimal(
+        (await _balance(client, org_unit_id, salt_id))["quantity"]
+    ) == Decimal("0.5")
+
+    # В проведённое задание входы добавлять нельзя.
+    rejected = await client.post(
+        f"/api/production/orders/{order_id}/components",
+        json={"nomenclature_id": salt_id, "quantity": "0.5"},
+    )
+    assert rejected.status_code == 409
+    assert rejected.json()["error"] == "ProductionOrderNotDraftError"
+
+    # Нулевое количество отсекается схемой.
+    zero = await client.post(
+        f"/api/production/orders/{order_id}/components",
+        json={"nomenclature_id": salt_id, "quantity": "0"},
+    )
+    assert zero.status_code == 422

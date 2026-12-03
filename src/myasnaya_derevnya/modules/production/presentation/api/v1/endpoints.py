@@ -6,6 +6,10 @@ from fastapi import APIRouter, Query, Request
 from fastapi.responses import JSONResponse
 
 from myasnaya_derevnya.core.dependencies import container
+from myasnaya_derevnya.modules.production.application.interactors.add_production_component import (
+    AddProductionComponentCommand,
+    AddProductionComponentInteractor,
+)
 from myasnaya_derevnya.modules.production.application.interactors.cancel_production_order import (
     CancelProductionOrderInteractor,
 )
@@ -51,6 +55,7 @@ from myasnaya_derevnya.modules.production.application.interactors.update_product
     UpdateProductionOrderInteractor,
 )
 from myasnaya_derevnya.modules.production.presentation.api.v1.schemas import (
+    AddProductionComponentSchema,
     CreatedProductionSchema,
     CreateProductionOrderSchema,
     CreateTechCardSchema,
@@ -255,6 +260,26 @@ async def update_production_order(
         await interactor(command)
 
     return JSONResponse(content={"message": "ok"})
+
+
+@router.post(
+    "/orders/{order_id}/components",
+    description="Добавить вход в черновик задания",
+)
+async def add_production_component(
+    request: Request, order_id: UUID, data: AddProductionComponentSchema
+) -> JSONResponse:
+    command = AddProductionComponentCommand(
+        order_id=order_id,
+        nomenclature_id=data.nomenclature_id,
+        quantity=data.quantity,
+    )
+
+    async with container(context={Request: request}) as context:
+        interactor = await context.get(AddProductionComponentInteractor)
+        line_id = await interactor(command)
+
+    return JSONResponse(content={"id": str(line_id)})
 
 
 @router.patch(

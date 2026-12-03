@@ -1,6 +1,9 @@
 from dishka import Provider, Scope, provide
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from myasnaya_derevnya.modules.production.application.interactors.add_production_component import (
+    AddProductionComponentInteractor,
+)
 from myasnaya_derevnya.modules.production.application.interactors.cancel_production_order import (
     CancelProductionOrderInteractor,
 )
@@ -95,6 +98,9 @@ class ProductionDepProvider(Provider):
     get_tech_card_interactor = provide(GetTechCardInteractor, scope=Scope.REQUEST)
     create_production_order_interactor = provide(
         CreateProductionOrderInteractor, scope=Scope.REQUEST
+    )
+    add_production_component_interactor = provide(
+        AddProductionComponentInteractor, scope=Scope.REQUEST
     )
     update_production_order_interactor = provide(
         UpdateProductionOrderInteractor, scope=Scope.REQUEST

@@ -40,7 +40,43 @@
         >
           {{ refineInputs ? "Списать по норме" : "Уточнить расход" }}
         </el-button>
+        <el-button
+          v-if="editable && can('production.order.manage')"
+          link
+          type="primary"
+          class="group__action"
+          @click="openAdd"
+        >
+          Добавить вход
+        </el-button>
       </h3>
+
+      <div v-if="addOpen" class="add-line">
+        <el-select
+          v-model="addForm.nomenclature_id"
+          filterable
+          placeholder="Позиция"
+          :loading="addLoading"
+          class="add-line__name"
+        >
+          <el-option
+            v-for="item in addOptions"
+            :key="item.id"
+            :label="`${item.name} · ${item.sku}`"
+            :value="item.id"
+          />
+        </el-select>
+        <el-input
+          v-model="addForm.quantity"
+          class="add-line__qty"
+          placeholder="Количество"
+        />
+        <el-button type="primary" :loading="adding" @click="submitComponent">
+          Добавить
+        </el-button>
+        <el-button text @click="addOpen = false">Отмена</el-button>
+      </div>
+
       <el-table :data="components" border>
         <el-table-column label="Позиция">
           <template #default="{ row }">
@@ -333,6 +369,7 @@ type ProductionOrderDetail =
   components["schemas"]["ProductionOrderDetailSchema"];
 type ProductionOrderLine =
   components["schemas"]["ProductionOrderLineSchema"];
+type Nomenclature = components["schemas"]["NomenclatureSchema"];
 type ProductionOrderLot =
   components["schemas"]["ProductionOrderLotSchema"];
 type ProductionVetisStatus = components["schemas"]["VetisStatus"];
@@ -372,6 +409,11 @@ const posting = ref(false);
 const unposting = ref(false);
 const cancelling = ref(false);
 const error = ref("");
+const addOpen = ref(false);
+const addLoading = ref(false);
+const adding = ref(false);
+const addOptions = ref<Nomenclature[]>([]);
+const addForm = reactive({ nomenclature_id: "", quantity: "" });
 const actuals = reactive<Record<string, number | null>>({});
 const selectedLots = reactive<Record<string, string | null>>({});
 const expiries = reactive<Record<string, string | null>>({});
@@ -572,6 +614,67 @@ async function load(): Promise<void> {
     fillVetis();
   } finally {
     pending.value = false;
+  }
+}
+
+async function openAdd(): Promise<void> {
+  addForm.nomenclature_id = "";
+  addForm.quantity = "";
+  addOpen.value = true;
+
+  if (addOptions.value.length) {
+    return;
+  }
+
+  addLoading.value = true;
+
+  try {
+    const { data, response } = await api.GET("/api/catalog/nomenclatures", {
+      params: { query: { limit: 100 } },
+    });
+
+    if (response.ok && data) {
+      addOptions.value = data.items;
+    }
+  } finally {
+    addLoading.value = false;
+  }
+}
+
+async function submitComponent(): Promise<void> {
+  const quantity = Number(addForm.quantity.replace(",", "."));
+
+  if (!addForm.nomenclature_id || !Number.isFinite(quantity) || quantity <= 0) {
+    ElMessage.warning("Выберите позицию и укажите количество больше нуля");
+    return;
+  }
+
+  adding.value = true;
+
+  try {
+    const { response, error: failure } = await api.POST(
+      "/api/production/orders/{order_id}/components",
+      {
+        params: { path: { order_id: orderId } },
+        body: {
+          nomenclature_id: addForm.nomenclature_id,
+          quantity: String(quantity),
+        },
+      },
+    );
+
+    if (!response.ok) {
+      showError(
+        messageOf(failure, `Не удалось добавить вход: ${response.status}`),
+      );
+      return;
+    }
+
+    ElMessage.success("Вход добавлен");
+    addOpen.value = false;
+    await load();
+  } finally {
+    adding.value = false;
   }
 }
 
@@ -785,6 +888,22 @@ onMounted(load);
 .group__action {
   margin-left: 12px;
   font-size: 13px;
+}
+
+.add-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.add-line__name {
+  width: 360px;
+}
+
+.add-line__qty {
+  width: 160px;
 }
 
 .alert {

@@ -318,6 +318,11 @@ class UpdateProductionOrderSchema(BaseModel):
     actuals: list[ProductionOrderActualSchema] = Field(min_length=1)
 
 
+class AddProductionComponentSchema(BaseModel):
+    nomenclature_id: UUID
+    quantity: Decimal = Field(gt=0)
+
+
 class CreatedProductionSchema(BaseModel):
     id: UUID
 

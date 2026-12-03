@@ -1648,6 +1648,26 @@ export interface paths {
         patch: operations["update_production_order_api_production_orders__order_id__patch"];
         trace?: never;
     };
+    "/api/production/orders/{order_id}/components": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Production Component
+         * @description Добавить вход в черновик задания
+         */
+        post: operations["add_production_component_api_production_orders__order_id__components_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/production/orders/{order_id}/vetis": {
         parameters: {
             query?: never;
@@ -2516,6 +2536,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AddProductionComponentSchema */
+        AddProductionComponentSchema: {
+            /**
+             * Nomenclature Id
+             * Format: uuid
+             */
+            nomenclature_id: string;
+            /** Quantity */
+            quantity: number | string;
+        };
         /** AddStopListItemSchema */
         AddStopListItemSchema: {
             /**
@@ -9706,6 +9736,41 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["UpdateProductionOrderSchema"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_production_component_api_production_orders__order_id__components_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddProductionComponentSchema"];
             };
         };
         responses: {
