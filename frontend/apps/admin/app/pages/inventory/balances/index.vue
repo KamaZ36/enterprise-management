@@ -1,7 +1,7 @@
 <template>
   <div class="page">
     <h1 class="page__title">Остатки</h1>
-    <p class="page__subtitle">Что и сколько лежит в подразделениях и по какой себестоимости</p>
+    <p class="page__subtitle">Что и сколько лежит в подразделениях и на какую сумму</p>
 
     <el-alert
       v-if="!canAll(CAN.balancesOpen)"
@@ -62,20 +62,6 @@
       </el-table-column>
       <el-table-column label="Количество" width="180" align="right">
         <template #default="{ row }">{{ formatQuantity(row.quantity) }}</template>
-      </el-table-column>
-      <el-table-column
-        v-if="costVisible"
-        label="Средняя себестоимость"
-        width="220"
-        align="right"
-      >
-        <template #default="{ row }">
-          {{
-            row.average_unit_cost === null
-              ? "—"
-              : formatKopecks(Math.round(Number(row.average_unit_cost) * 100))
-          }}
-        </template>
       </el-table-column>
       <el-table-column v-if="costVisible" label="Сумма" width="200" align="right">
         <template #default="{ row }">
