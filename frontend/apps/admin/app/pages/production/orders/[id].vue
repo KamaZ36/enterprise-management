@@ -141,10 +141,19 @@
             <span v-else>{{ row.expires_at ? formatDate(row.expires_at) : "—" }}</span>
           </template>
         </el-table-column>
+        <el-table-column label="Партия" min-width="240">
+          <template #default="{ row }">
+            <span v-if="row.lot_code">{{ row.lot_code }}</span>
+            <span v-else class="muted">—</span>
+          </template>
+        </el-table-column>
         <el-table-column label="Себестоимость" width="170" align="right">
           <template #default="{ row }">
             {{ row.cost === null ? "—" : formatKopecks(row.cost) }}
           </template>
+        </el-table-column>
+        <el-table-column label="За кг" width="140" align="right">
+          <template #default="{ row }">{{ unitCost(row) }}</template>
         </el-table-column>
       </el-table>
 
@@ -424,6 +433,17 @@ const canFinish = computed(() => editable.value && !finishHint.value);
 
 function byRole(role: string): ProductionOrderLine[] {
   return order.value?.lines.filter((line) => line.role === role) ?? [];
+}
+
+function unitCost(row: Record<string, unknown>): string {
+  const cost = row.cost as number | null | undefined;
+  const quantity = Number(row.actual_quantity ?? 0);
+
+  if (cost === null || cost === undefined || quantity <= 0) {
+    return "—";
+  }
+
+  return `${formatKopecks(Math.round(cost / quantity))}/кг`;
 }
 
 function formatQuantity(value: string | number): string {
