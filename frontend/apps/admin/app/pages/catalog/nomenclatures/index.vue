@@ -53,6 +53,14 @@
           </el-tag>
         </template>
       </el-table-column>
+      <el-table-column label="Склад" width="130">
+        <template #default="{ row }">
+          <el-tag v-if="row.is_stock_tracked" type="success" effect="light">
+            склад
+          </el-tag>
+          <el-tag v-else type="info" effect="light">без склада</el-tag>
+        </template>
+      </el-table-column>
       <el-table-column prop="category_name" label="Категория" min-width="200" />
       <el-table-column label="ВетИС" width="130">
         <template #default="{ row }">
@@ -196,6 +204,21 @@
           <span class="hint">по умолчанию «не требуется»; включайте для мяса, молочки, рыбы</span>
         </el-form-item>
 
+        <el-form-item label="Складской учёт">
+          <el-switch v-model="form.is_stock_tracked" />
+          <span class="hint">
+            выключите для воды, льда и других расходников, которые не лежат на складе
+          </span>
+        </el-form-item>
+
+        <el-form-item
+          v-if="!form.is_stock_tracked"
+          label="Цена для себестоимости, ₽ за ед."
+        >
+          <el-input v-model="form.cost_price" placeholder="15" />
+          <span class="hint">по этой цене материал попадёт в себестоимость</span>
+        </el-form-item>
+
         <el-form-item label="Фото для меню">
           <div class="photo">
             <div class="photo__preview">
@@ -298,6 +321,21 @@
           </el-select>
         </el-form-item>
 
+        <el-form-item label="Складской учёт">
+          <el-switch v-model="editForm.is_stock_tracked" />
+          <span class="hint">
+            выключите для воды, льда и других расходников, которые не лежат на складе
+          </span>
+        </el-form-item>
+
+        <el-form-item
+          v-if="!editForm.is_stock_tracked"
+          label="Цена для себестоимости, ₽ за ед."
+        >
+          <el-input v-model="editForm.cost_price" placeholder="15" />
+          <span class="hint">по этой цене материал попадёт в себестоимость</span>
+        </el-form-item>
+
         <el-form-item label="Фото для меню">
           <div class="photo">
             <div class="photo__preview">
@@ -388,6 +426,8 @@ const editForm = reactive({
   unit: "kg" as Nomenclature["unit"],
   is_active: true,
   requires_vetis: false,
+  is_stock_tracked: true,
+  cost_price: "",
   image_url: "",
   description: "",
   gtin: "",
@@ -402,6 +442,8 @@ const form = reactive({
   unit: "kg",
   category_id: "",
   requires_vetis: false,
+  is_stock_tracked: true,
+  cost_price: "",
   image_url: "",
   description: "",
   gtin: "",
@@ -476,13 +518,39 @@ function openCreate(): void {
   form.unit = "kg";
   form.category_id = categories.value[0]?.id ?? "";
   form.requires_vetis = false;
+  form.is_stock_tracked = true;
+  form.cost_price = "";
   form.image_url = "";
   form.description = "";
   form.gtin = "";
   createOpen.value = true;
 }
 
+function priceKopecks(raw: string): number | null | undefined {
+  const cleaned = raw.trim().replace(",", ".");
+  if (cleaned === "") {
+    return null;
+  }
+
+  const value = Number(cleaned);
+  if (!Number.isFinite(value) || value < 0) {
+    return undefined;
+  }
+
+  return Math.round(value * 100);
+}
+
 async function createNomenclature(): Promise<void> {
+  const costPrice = priceKopecks(form.cost_price);
+  if (form.is_stock_tracked === false && costPrice === undefined) {
+    createError.value = "Цена для себестоимости должна быть числом";
+    return;
+  }
+  if (form.is_stock_tracked === false && costPrice === null) {
+    createError.value = "Для позиции без склада укажите цену";
+    return;
+  }
+
   saving.value = true;
   createError.value = "";
 
@@ -494,6 +562,8 @@ async function createNomenclature(): Promise<void> {
         unit: form.unit as Nomenclature["unit"],
         category_id: form.category_id,
         requires_vetis: form.requires_vetis,
+        is_stock_tracked: form.is_stock_tracked,
+        cost_price: form.is_stock_tracked ? null : costPrice,
         image_url: form.image_url.trim() || null,
         description: form.description.trim() || null,
         gtin: form.gtin.trim() || null,
@@ -566,6 +636,11 @@ function openEdit(row: Nomenclature): void {
   editForm.unit = row.unit;
   editForm.is_active = row.is_active;
   editForm.requires_vetis = row.requires_vetis;
+  editForm.is_stock_tracked = row.is_stock_tracked;
+  editForm.cost_price =
+    row.cost_price === null || row.cost_price === undefined
+      ? ""
+      : String(row.cost_price / 100);
   editForm.image_url = row.image_url ?? "";
   editForm.description = row.description ?? "";
   editForm.gtin = row.gtin ?? "";
@@ -595,7 +670,23 @@ async function saveEdit(): Promise<void> {
   if (editForm.requires_vetis !== row.requires_vetis) {
     body.requires_vetis = editForm.requires_vetis;
   }
+  if (editForm.is_stock_tracked !== row.is_stock_tracked) {
+    body.is_stock_tracked = editForm.is_stock_tracked;
+  }
 
+  const costPrice = priceKopecks(editForm.cost_price);
+  if (costPrice === undefined) {
+    editError.value = "Цена для себестоимости должна быть числом";
+    return;
+  }
+  const currentCostPrice = row.cost_price ?? null;
+  if (costPrice !== currentCostPrice) {
+    if (!editForm.is_stock_tracked && costPrice === null) {
+      editError.value = "Для позиции без склада укажите цену";
+      return;
+    }
+    body.cost_price = costPrice === null ? null : costPrice / 100;
+  }
 
   if (editForm.image_url.trim() !== (row.image_url ?? "")) {
     body.image_url = editForm.image_url.trim();

@@ -29,3 +29,8 @@ class StockBalanceRepository(ABC):
     @abstractmethod
     async def list_by_org_unit(self, org_unit_id: UUID) -> list[StockBalance]:
         raise NotImplementedError
+
+    @abstractmethod
+    async def has_positive_balance(self, nomenclature_id: UUID) -> bool:
+        """Есть ли остаток по номенклатуре хотя бы в одной точке."""
+        raise NotImplementedError

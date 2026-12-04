@@ -4,15 +4,18 @@ from uuid import UUID
 from myasnaya_derevnya.core.database.transaction_manager.base import TransactionManager
 from myasnaya_derevnya.core.errors import ForbiddenError
 from myasnaya_derevnya.core.identity_provider import IdentityProvider
+from myasnaya_derevnya.modules.catalog.presentation.catalog_api import CatalogAPI
 from myasnaya_derevnya.modules.inventory.presentation.inventory_api import (
     InventoryAPI,
     ProductionIssue,
+    ProductionMaterial,
     ProductionReceipt,
 )
 from myasnaya_derevnya.modules.production.domain.entities.production_order import (
     ProductionOrder,
 )
 from myasnaya_derevnya.modules.production.domain.errors import (
+    MaterialCostPriceRequiredError,
     ProductionLocationNotFoundError,
     ProductionOrderNotFoundError,
 )
@@ -31,12 +34,14 @@ class PostProductionOrderInteractor:
         identity_provider: IdentityProvider,
         staff_api: StaffAPI,
         inventory_api: InventoryAPI,
+        catalog_api: CatalogAPI,
         order_repository: ProductionOrderRepository,
         transaction_manager: TransactionManager,
     ) -> None:
         self._identity_provider = identity_provider
         self._staff_api = staff_api
         self._inventory_api = inventory_api
+        self._catalog_api = catalog_api
         self._order_repository = order_repository
         self._transaction_manager = transaction_manager
 
@@ -62,21 +67,57 @@ class PostProductionOrderInteractor:
 
         order.post()
 
-        issues = [line for line in order.components if line.actual_quantity > 0]
+        components = [
+            line
+            for line in order.components
+            if line.actual_quantity > 0 and line.nomenclature_id is not None
+        ]
         outputs = [line for line in order.outputs if line.actual_quantity > 0]
+
+        settings = await self._catalog_api.nomenclature_stock_settings(
+            line.nomenclature_id for line in components
+        )
+
+        issues: list[ProductionIssue] = []
+        materials: list[ProductionMaterial] = []
+        for line in components:
+            nomenclature_id = line.nomenclature_id
+            if nomenclature_id is None:
+                continue
+
+            setting = settings.get(nomenclature_id)
+            if setting is None or setting.is_stock_tracked:
+                issues.append(
+                    ProductionIssue(
+                        nomenclature_id=nomenclature_id,
+                        quantity=line.actual_quantity,
+                        lot_id=line.lot_id,
+                    )
+                )
+                continue
+
+            if setting.cost_price is None:
+                names = await self._catalog_api.nomenclature_names(
+                    [nomenclature_id]
+                )
+                raise MaterialCostPriceRequiredError(
+                    names.get(nomenclature_id, str(nomenclature_id))
+                )
+
+            materials.append(
+                ProductionMaterial(
+                    nomenclature_id=nomenclature_id,
+                    quantity=line.actual_quantity,
+                    unit_cost_kopecks=setting.cost_price,
+                )
+            )
 
         posted = await self._inventory_api.post_production(
             document_id=order.id,
             org_unit_id=order.org_unit_id,
             occurred_at=order.occurred_at,
-            issues=[
-                ProductionIssue(
-                    nomenclature_id=line.nomenclature_id,
-                    quantity=line.actual_quantity,
-                    lot_id=line.lot_id,
-                )
-                for line in issues
-            ],
+            issues=issues,
+            materials=materials,
             receipts=[
                 ProductionReceipt(
                     nomenclature_id=line.nomenclature_id,

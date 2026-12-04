@@ -10,6 +10,7 @@ from myasnaya_derevnya.modules.inventory.application.interactors.production.post
     PostProductionCommand,
     PostProductionInteractor,
     ProductionIssueCommand,
+    ProductionMaterialCommand,
     ProductionReceiptCommand,
 )
 from myasnaya_derevnya.modules.inventory.application.interactors.production.unpost import (
@@ -93,6 +94,15 @@ class ProductionReceipt:
     vetis_vsd_number: str | None = None
     vetis_vsd_guid: UUID | None = None
     vetis_batch_id: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class ProductionMaterial:
+    """Материал без складского учёта: только стоимость для себестоимости."""
+
+    nomenclature_id: UUID
+    quantity: Decimal
+    unit_cost_kopecks: int
 
 
 @dataclass(frozen=True, slots=True)
@@ -186,6 +196,16 @@ class InventoryAPI:
             return None
 
         return balance.average_unit_cost
+
+    async def has_stock(self, nomenclature_id: UUID) -> bool:
+        """Есть ли положительный остаток по номенклатуре.
+
+        Нужен каталогу: нельзя отключить складской учёт, пока на складе
+        что-то лежит.
+        """
+        return await self._balance_repository.has_positive_balance(
+            nomenclature_id
+        )
 
     async def has_movements(self, nomenclature_id: UUID) -> bool:
         """Есть ли по номенклатуре складские движения.
@@ -301,6 +321,7 @@ class InventoryAPI:
         occurred_at: datetime,
         issues: Iterable[ProductionIssue],
         receipts: Iterable[ProductionReceipt],
+        materials: Iterable[ProductionMaterial] = (),
         posted_by: UUID | None = None,
     ) -> PostedProduction:
         return await self._post_production_interactor(
@@ -329,6 +350,14 @@ class InventoryAPI:
                         vetis_batch_id=receipt.vetis_batch_id,
                     )
                     for receipt in receipts
+                ),
+                materials=tuple(
+                    ProductionMaterialCommand(
+                        nomenclature_id=material.nomenclature_id,
+                        quantity=material.quantity,
+                        unit_cost_kopecks=material.unit_cost_kopecks,
+                    )
+                    for material in materials
                 ),
                 posted_by=posted_by,
             )

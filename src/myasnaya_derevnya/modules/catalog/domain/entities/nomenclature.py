@@ -3,9 +3,11 @@ from enum import StrEnum
 from uuid import UUID, uuid7
 
 from myasnaya_derevnya.modules.catalog.domain.errors import (
+    CostPriceRequiredError,
     EmptyNameError,
     EmptySkuError,
     InvalidGtinError,
+    NegativePriceValueError,
 )
 from myasnaya_derevnya.utils import get_datetime_utc
 
@@ -27,6 +29,11 @@ def normalize_gtin(gtin: str | None) -> str | None:
     normalized = gtin.strip() if gtin else ""
 
     return normalized or None
+
+
+def validate_cost_price(cost_price: int | None) -> None:
+    if cost_price is not None and cost_price < 0:
+        raise NegativePriceValueError()
 
 
 def validate_gtin(gtin: str | None) -> str | None:
@@ -54,6 +61,8 @@ class Nomenclature:
         description: str | None = None,
         requires_vetis: bool = False,
         gtin: str | None = None,
+        is_stock_tracked: bool = True,
+        cost_price: int | None = None,
     ) -> None:
         self._id = id
         self._sku = sku
@@ -66,6 +75,8 @@ class Nomenclature:
         self._description = description
         self._requires_vetis = requires_vetis
         self._gtin = normalize_gtin(gtin)
+        self._is_stock_tracked = is_stock_tracked
+        self._cost_price = cost_price
 
     @classmethod
     def create(
@@ -78,11 +89,16 @@ class Nomenclature:
         description: str | None = None,
         requires_vetis: bool = False,
         gtin: str | None = None,
+        is_stock_tracked: bool = True,
+        cost_price: int | None = None,
     ) -> Nomenclature:
         if not name.strip():
             raise EmptyNameError()
         if not sku:
             raise EmptySkuError()
+        validate_cost_price(cost_price)
+        if not is_stock_tracked and cost_price is None:
+            raise CostPriceRequiredError()
 
         return cls(
             id=uuid7(),
@@ -95,6 +111,8 @@ class Nomenclature:
             description=description,
             requires_vetis=requires_vetis,
             gtin=validate_gtin(gtin),
+            is_stock_tracked=is_stock_tracked,
+            cost_price=cost_price,
         )
 
     @property
@@ -140,6 +158,25 @@ class Nomenclature:
     @property
     def gtin(self) -> str | None:
         return self._gtin
+
+    @property
+    def is_stock_tracked(self) -> bool:
+        return self._is_stock_tracked
+
+    @property
+    def cost_price(self) -> int | None:
+        """Цена за единицу в копейках для расчёта себестоимости."""
+        return self._cost_price
+
+    def change_stock_tracking(
+        self, *, is_stock_tracked: bool, cost_price: int | None
+    ) -> None:
+        validate_cost_price(cost_price)
+        if not is_stock_tracked and cost_price is None:
+            raise CostPriceRequiredError()
+
+        self._is_stock_tracked = is_stock_tracked
+        self._cost_price = cost_price
 
     def change_gtin(self, gtin: str | None) -> None:
         self._gtin = validate_gtin(gtin)

@@ -2,7 +2,7 @@ from collections.abc import Iterable, Sequence
 from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
-from sqlalchemy import RowMapping, select, tuple_
+from sqlalchemy import RowMapping, exists, select, tuple_
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -118,6 +118,16 @@ class SQLAlchemyStockBalanceRepository(StockBalanceRepository):
         rows = (await self._session.execute(stmt)).mappings().all()
 
         return [self._to_entity(row) for row in rows]
+
+    async def has_positive_balance(self, nomenclature_id: UUID) -> bool:
+        stmt = select(
+            exists().where(
+                STOCK_BALANCES_TABLE.c.nomenclature_id == nomenclature_id,
+                STOCK_BALANCES_TABLE.c.quantity > 0,
+            )
+        )
+
+        return bool(await self._session.scalar(stmt))
 
     def _to_entity(self, row: RowMapping) -> StockBalance:
         return StockBalance(

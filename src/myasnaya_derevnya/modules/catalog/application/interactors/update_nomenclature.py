@@ -13,6 +13,9 @@ from myasnaya_derevnya.modules.catalog.application.errors import (
 from myasnaya_derevnya.modules.catalog.domain.entities.nomenclature import (
     UnitOfMeasurement,
 )
+from myasnaya_derevnya.modules.catalog.domain.errors import (
+    NomenclatureHasStockError,
+)
 from myasnaya_derevnya.modules.catalog.domain.permissions import UPDATE_NOMENCLATURE
 from myasnaya_derevnya.modules.catalog.domain.services.nomenclature_changes import (
     NomenclatureChangesPolicy,
@@ -43,6 +46,11 @@ class UpdateNomenclatureCommand:
     description: str | None = None
     gtin: str | None = None
     set_gtin: bool = False
+
+    is_stock_tracked: bool = True
+    set_is_stock_tracked: bool = False
+    cost_price: int | None = None
+    set_cost_price: bool = False
 
 
 class UpdateNomenclatureInteractor:
@@ -114,6 +122,30 @@ class UpdateNomenclatureInteractor:
             nomenclature.change_description(command.description)
         if command.set_gtin or command.gtin is not None:
             nomenclature.change_gtin(command.gtin)
+
+        if command.set_is_stock_tracked or command.set_cost_price:
+            is_stock_tracked = (
+                command.is_stock_tracked
+                if command.set_is_stock_tracked
+                else nomenclature.is_stock_tracked
+            )
+            cost_price = (
+                command.cost_price
+                if command.set_cost_price
+                else nomenclature.cost_price
+            )
+
+            if (
+                nomenclature.is_stock_tracked
+                and not is_stock_tracked
+                and await self._inventory_api.has_stock(nomenclature.id)
+            ):
+                raise NomenclatureHasStockError(nomenclature.id)
+
+            nomenclature.change_stock_tracking(
+                is_stock_tracked=is_stock_tracked,
+                cost_price=cost_price,
+            )
 
         await self._nomenclature_repository.save(nomenclature)
         await self._transaction_manager.commit()

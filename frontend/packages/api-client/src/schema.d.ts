@@ -3050,6 +3050,13 @@ export interface components {
             requires_vetis: boolean;
             /** Gtin */
             gtin?: string | null;
+            /**
+             * Is Stock Tracked
+             * @default true
+             */
+            is_stock_tracked: boolean;
+            /** Cost Price */
+            cost_price?: number | string | null;
         };
         /** CreateOpeningBalanceSchema */
         CreateOpeningBalanceSchema: {
@@ -4054,6 +4061,13 @@ export interface components {
             requires_vetis: boolean;
             /** Gtin */
             gtin?: string | null;
+            /**
+             * Is Stock Tracked
+             * @default true
+             */
+            is_stock_tracked: boolean;
+            /** Cost Price */
+            cost_price?: number | null;
         };
         /** OfdBatchPostResultSchema */
         OfdBatchPostResultSchema: {
@@ -5002,6 +5016,13 @@ export interface components {
             output_kind?: components["schemas"]["OutputKind"] | null;
             /** Cost */
             cost?: number | null;
+            /**
+             * Is Stock Tracked
+             * @default true
+             */
+            is_stock_tracked: boolean;
+            /** Cost Price */
+            cost_price?: number | null;
             /** Available Lots */
             available_lots?: components["schemas"]["ProductionOrderLotSchema"][];
         };
@@ -5906,6 +5927,10 @@ export interface components {
             description?: string | null;
             /** Gtin */
             gtin?: string | null;
+            /** Is Stock Tracked */
+            is_stock_tracked?: boolean | null;
+            /** Cost Price */
+            cost_price?: number | string | null;
         };
         /** UpdateOpeningBalanceSchema */
         UpdateOpeningBalanceSchema: {

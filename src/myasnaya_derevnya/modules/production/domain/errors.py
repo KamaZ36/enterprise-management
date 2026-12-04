@@ -118,3 +118,14 @@ class WrongProductionLineRoleError(ProductionDomainError):
             f"Строка {self._line_id} не является строкой роли "
             f"'{self._expected_role}'."
         )
+
+
+class MaterialCostPriceRequiredError(ProductionDomainError):
+    def __init__(self, name: str) -> None:
+        self._name = name
+
+    def __str__(self) -> str:
+        return (
+            f"У материала «{self._name}» не задана цена для себестоимости. "
+            "Заполните её в карточке номенклатуры."
+        )

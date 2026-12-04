@@ -210,6 +210,7 @@ async function create(): Promise<void> {
         unit: form.unit,
         category_id: form.category_id,
         requires_vetis: form.requires_vetis,
+        is_stock_tracked: true,
       },
     });
 

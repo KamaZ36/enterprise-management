@@ -47,6 +47,8 @@ class SQLAlchemyNomenclatureReader(NomenclatureReader):
                 NOMENCLATURES_TABLE.c.description,
                 NOMENCLATURES_TABLE.c.requires_vetis,
                 NOMENCLATURES_TABLE.c.gtin,
+                NOMENCLATURES_TABLE.c.is_stock_tracked,
+                NOMENCLATURES_TABLE.c.cost_price,
                 CATEGORIES_TABLE.c.name.label("category_name"),
             )
             .join(
@@ -117,4 +119,6 @@ class SQLAlchemyNomenclatureReader(NomenclatureReader):
             description=row["description"],
             requires_vetis=row["requires_vetis"],
             gtin=row["gtin"],
+            is_stock_tracked=row["is_stock_tracked"],
+            cost_price=row["cost_price"],
         )

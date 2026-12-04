@@ -152,6 +152,8 @@ class ProductionOrderLineSchema(BaseModel):
     loss_kind: LossKind | None = None
     output_kind: OutputKind | None = None
     cost: int | None = None
+    is_stock_tracked: bool = True
+    cost_price: int | None = None
     available_lots: list[ProductionOrderLotSchema] = Field(default_factory=list)
 
     @classmethod
@@ -172,6 +174,8 @@ class ProductionOrderLineSchema(BaseModel):
             loss_kind=item.loss_kind,
             output_kind=item.output_kind,
             cost=item.cost,
+            is_stock_tracked=item.is_stock_tracked,
+            cost_price=item.cost_price,
             available_lots=[
                 ProductionOrderLotSchema(
                     id=lot.id,

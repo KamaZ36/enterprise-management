@@ -20,6 +20,16 @@ class NomenclatureListItem:
     description: str | None = None
     requires_vetis: bool = False
     gtin: str | None = None
+    is_stock_tracked: bool = True
+    cost_price: int | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class NomenclatureStockSettings:
+    """Настройки складского учёта номенклатуры для других модулей."""
+
+    is_stock_tracked: bool
+    cost_price: int | None = None
 
 
 @dataclass(frozen=True, slots=True)

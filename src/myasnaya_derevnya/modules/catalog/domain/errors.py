@@ -45,6 +45,23 @@ class NegativePriceValueError(CatalogDomainError):
 
 
 @dataclass(slots=True, eq=False)
+class CostPriceRequiredError(CatalogDomainError):
+    def __str__(self) -> str:
+        return "Для позиции без складского учёта укажите цену для себестоимости"
+
+
+@dataclass(slots=True, eq=False)
+class NomenclatureHasStockError(ConflictError):
+    nomenclature_id: UUID
+
+    def __str__(self) -> str:
+        return (
+            f"Нельзя отключить складской учёт: по номенклатуре "
+            f"{self.nomenclature_id} есть остаток. Сначала спишите его"
+        )
+
+
+@dataclass(slots=True, eq=False)
 class NomenclatureInUseError(ConflictError):
     nomenclature_id: UUID
     field: str

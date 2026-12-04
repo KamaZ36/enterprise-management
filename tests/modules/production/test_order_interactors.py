@@ -5,6 +5,9 @@ from uuid import UUID, uuid4
 import pytest
 
 from myasnaya_derevnya.core.errors import ForbiddenError
+from myasnaya_derevnya.modules.catalog.application.dto import (
+    NomenclatureStockSettings,
+)
 from myasnaya_derevnya.modules.inventory.application.interactors.production.post_production import (
     PostedProduction,
     PostedProductionReceipt,
@@ -56,6 +59,7 @@ from myasnaya_derevnya.modules.production.domain.entities.tech_card import (
     TechCardLine,
 )
 from myasnaya_derevnya.modules.production.domain.errors import (
+    MaterialCostPriceRequiredError,
     ProductionLocationNotFoundError,
     ProductionLocationTypeError,
     ProductionOrderNotDraftError,
@@ -134,13 +138,25 @@ class FakeInventoryAPI:
 
 
 class FakeCatalogAPI:
-    def __init__(self, names: dict[UUID, str] | None = None) -> None:
+    def __init__(
+        self,
+        names: dict[UUID, str] | None = None,
+        settings: dict[UUID, NomenclatureStockSettings] | None = None,
+    ) -> None:
         self.names = names or {}
+        self.settings = settings or {}
         self.asked: list[list] = []
 
     async def nomenclature_names(self, nomenclature_ids):
         self.asked.append(list(nomenclature_ids))
         return self.names
+
+    async def nomenclature_stock_settings(self, nomenclature_ids):
+        return {
+            nomenclature_id: self.settings[nomenclature_id]
+            for nomenclature_id in nomenclature_ids
+            if nomenclature_id in self.settings
+        }
 
 
 class FakeTechCardRepository:
@@ -525,7 +541,13 @@ async def test_set_vetis_works_for_posted_order() -> None:
     assert transactions.commits == 1
 
 
-def build_post(*, order: ProductionOrder | None, allowed: bool = True, loc=None):
+def build_post(
+    *,
+    order: ProductionOrder | None,
+    allowed: bool = True,
+    loc=None,
+    settings: dict[UUID, NomenclatureStockSettings] | None = None,
+):
     inventory, repository, staff_api, transactions = build_on_order(
         order=order, allowed=allowed, loc=loc
     )
@@ -533,6 +555,7 @@ def build_post(*, order: ProductionOrder | None, allowed: bool = True, loc=None)
         identity_provider=FakeIdentityProvider(uuid4()),
         staff_api=staff_api,
         inventory_api=inventory,
+        catalog_api=FakeCatalogAPI(settings=settings),
         order_repository=repository,
         transaction_manager=transactions,
     )
@@ -605,6 +628,64 @@ async def test_post_posts_to_inventory_and_applies_costs() -> None:
     assert order.status is ProductionOrderStatus.POSTED
     assert repository.saved == [order]
     assert transactions.commits == 1
+
+
+async def test_post_moves_non_stock_component_to_materials() -> None:
+    point = location()
+    order = make_order(org_unit_id=point.id)
+    output_line = order.outputs[0]
+    order.set_actual(output_line.id, Decimal(30))
+    settings = {
+        COMPONENT_ID: NomenclatureStockSettings(
+            is_stock_tracked=False,
+            cost_price=1500,
+        )
+    }
+    interactor, _, inventory, _, _ = build_post(
+        order=order, loc=point, settings=settings
+    )
+    inventory.posted = PostedProduction(
+        issued_cost_kopecks=15000,
+        receipts=(
+            PostedProductionReceipt(
+                nomenclature_id=OUTPUT_ID,
+                quantity=Decimal(30),
+                cost_kopecks=15000,
+                lot_id=uuid4(),
+            ),
+        ),
+    )
+
+    await interactor(order.id)
+
+    call = inventory.post_calls[0]
+    assert call["issues"] == []
+    assert [material.nomenclature_id for material in call["materials"]] == [
+        COMPONENT_ID
+    ]
+    assert call["materials"][0].quantity == Decimal(100)
+    assert call["materials"][0].unit_cost_kopecks == 1500
+
+
+async def test_post_requires_cost_price_for_non_stock_material() -> None:
+    point = location()
+    order = make_order(org_unit_id=point.id)
+    output_line = order.outputs[0]
+    order.set_actual(output_line.id, Decimal(30))
+    settings = {
+        COMPONENT_ID: NomenclatureStockSettings(
+            is_stock_tracked=False,
+            cost_price=None,
+        )
+    }
+    interactor, _, inventory, _, _ = build_post(
+        order=order, loc=point, settings=settings
+    )
+
+    with pytest.raises(MaterialCostPriceRequiredError):
+        await interactor(order.id)
+
+    assert inventory.post_calls == []
 
 
 async def test_post_rejects_posted_order() -> None:

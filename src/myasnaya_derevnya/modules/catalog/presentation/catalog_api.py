@@ -1,6 +1,9 @@
 from collections.abc import Iterable
 from uuid import UUID
 
+from myasnaya_derevnya.modules.catalog.application.dto import (
+    NomenclatureStockSettings,
+)
 from myasnaya_derevnya.modules.catalog.application.interactors.get_point_prices import (
     GetPointPricesInteractor,
     GetPointPricesQuery,
@@ -33,6 +36,14 @@ class CatalogAPI:
     ) -> dict[UUID, bool]:
         """Признак «нужен ВетИС» по номенклатурам."""
         return await self._nomenclature_repository.get_vetis_requirements(
+            set(nomenclature_ids)
+        )
+
+    async def nomenclature_stock_settings(
+        self, nomenclature_ids: Iterable[UUID]
+    ) -> dict[UUID, NomenclatureStockSettings]:
+        """Складской учёт и цена для себестоимости по номенклатурам."""
+        return await self._nomenclature_repository.get_stock_settings(
             set(nomenclature_ids)
         )
 

@@ -85,8 +85,17 @@
         </el-table-column>
         <el-table-column label="Партия" width="240">
           <template #default="{ row }">
+            <template v-if="row.is_stock_tracked === false">
+              <span class="muted">без склада</span>
+              <div
+                v-if="row.cost_price !== null && row.cost_price !== undefined"
+                class="muted"
+              >
+                {{ formatKopecks(row.cost_price) }}/ед.
+              </div>
+            </template>
             <el-select
-              v-if="editable"
+              v-else-if="editable"
               :model-value="selectedLots[row.id]"
               clearable
               filterable

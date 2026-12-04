@@ -36,6 +36,8 @@ class CreateNomenclatureCommand:
     description: str | None = None
     requires_vetis: bool = False
     gtin: str | None = None
+    is_stock_tracked: bool = True
+    cost_price: int | None = None
 
 
 class CreateNomenclatureInteractor:
@@ -77,6 +79,8 @@ class CreateNomenclatureInteractor:
             description=command.description,
             requires_vetis=command.requires_vetis,
             gtin=command.gtin,
+            is_stock_tracked=command.is_stock_tracked,
+            cost_price=command.cost_price,
         )
 
         try:

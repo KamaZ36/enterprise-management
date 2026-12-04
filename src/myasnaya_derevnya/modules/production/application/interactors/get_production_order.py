@@ -69,6 +69,9 @@ class GetProductionOrderInteractor:
             for line in order.components
             if line.nomenclature_id is not None
         ]
+        settings = await self._catalog_api.nomenclature_stock_settings(
+            component_nomenclature_ids
+        )
         available = await self._inventory_api.available_lots(
             org_unit_id=order.org_unit_id,
             nomenclature_ids=component_nomenclature_ids,
@@ -133,6 +136,16 @@ class GetProductionOrderInteractor:
                     loss_kind=line.loss_kind,
                     output_kind=line.output_kind,
                     cost=line.cost_kopecks,
+                    is_stock_tracked=(
+                        settings[line.nomenclature_id].is_stock_tracked
+                        if line.nomenclature_id in settings
+                        else True
+                    ),
+                    cost_price=(
+                        settings[line.nomenclature_id].cost_price
+                        if line.nomenclature_id in settings
+                        else None
+                    ),
                 )
                 for line in order.lines
             ],

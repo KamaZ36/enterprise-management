@@ -1,6 +1,6 @@
 from dataclasses import dataclass
 from datetime import date, datetime
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
 from myasnaya_derevnya.modules.inventory.application.services.cost_split import (
@@ -47,12 +47,22 @@ class ProductionReceiptCommand:
 
 
 @dataclass(frozen=True, slots=True)
+class ProductionMaterialCommand:
+    """Материал без склада: стоимость берём из цены, остатки не трогаем."""
+
+    nomenclature_id: UUID
+    quantity: Decimal
+    unit_cost_kopecks: int
+
+
+@dataclass(frozen=True, slots=True)
 class PostProductionCommand:
     document_id: UUID
     org_unit_id: UUID
     occurred_at: datetime
     issues: tuple[ProductionIssueCommand, ...]
     receipts: tuple[ProductionReceiptCommand, ...]
+    materials: tuple[ProductionMaterialCommand, ...] = ()
     posted_by: UUID | None = None
 
 
@@ -91,6 +101,10 @@ class PostProductionInteractor:
             org_unit_id=org_unit_id,
             nomenclature_ids=[
                 *(issue.nomenclature_id for issue in command.issues),
+                *(
+                    material.nomenclature_id
+                    for material in command.materials
+                ),
                 *(receipt.nomenclature_id for receipt in command.receipts),
             ],
         )
@@ -149,6 +163,15 @@ class PostProductionInteractor:
                         movement_type=MovementType.PRODUCTION_OUT,
                         lot_id=lot_id,
                     )
+
+            material_cost = sum(
+                (material.quantity * material.unit_cost_kopecks).quantize(
+                    Decimal(1), rounding=ROUND_HALF_UP
+                )
+                for material in command.materials
+            )
+            if material_cost:
+                issued = issued + Money(kopecks=int(material_cost))
 
             costs = split_kopecks(
                 issued.kopecks, [receipt.share for receipt in command.receipts]

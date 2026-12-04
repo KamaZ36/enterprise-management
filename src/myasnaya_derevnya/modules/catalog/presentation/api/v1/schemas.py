@@ -24,6 +24,8 @@ class CreateNomenclatureSchema(BaseModel):
     description: str | None = Field(default=None, max_length=1024)
     requires_vetis: bool = False
     gtin: str | None = Field(default=None, max_length=14)
+    is_stock_tracked: bool = True
+    cost_price: Decimal | None = Field(default=None, ge=0)
 
 
 class NomenclatureSchema(BaseModel):
@@ -38,6 +40,8 @@ class NomenclatureSchema(BaseModel):
     description: str | None = None
     requires_vetis: bool = False
     gtin: str | None = None
+    is_stock_tracked: bool = True
+    cost_price: int | None = None
 
     @classmethod
     def from_dto(cls, item: NomenclatureListItem) -> NomenclatureSchema:
@@ -53,6 +57,8 @@ class NomenclatureSchema(BaseModel):
             description=item.description,
             requires_vetis=item.requires_vetis,
             gtin=item.gtin,
+            is_stock_tracked=item.is_stock_tracked,
+            cost_price=item.cost_price,
         )
 
 
@@ -85,6 +91,8 @@ class UpdateNomenclatureSchema(BaseModel):
     image_url: str | None = Field(default=None, max_length=512)
     description: str | None = Field(default=None, max_length=1024)
     gtin: str | None = Field(default=None, max_length=14)
+    is_stock_tracked: bool | None = None
+    cost_price: Decimal | None = Field(default=None, ge=0)
 
 
 class CreateCategorySchema(BaseModel):

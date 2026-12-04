@@ -113,6 +113,12 @@ async def create_nomenclature(
         description=data.description,
         requires_vetis=data.requires_vetis,
         gtin=data.gtin,
+        is_stock_tracked=data.is_stock_tracked,
+        cost_price=(
+            int(data.cost_price * 100)
+            if data.cost_price is not None
+            else None
+        ),
     )
 
     async with container(context={Request: request}) as context:
@@ -240,6 +246,14 @@ async def update_nomenclature(
         description=data.description,
         gtin=data.gtin or "",
         set_gtin="gtin" in data.model_fields_set,
+        is_stock_tracked=bool(data.is_stock_tracked),
+        set_is_stock_tracked="is_stock_tracked" in data.model_fields_set,
+        cost_price=(
+            int(data.cost_price * 100)
+            if data.cost_price is not None
+            else None
+        ),
+        set_cost_price="cost_price" in data.model_fields_set,
     )
 
     async with container(context={Request: request}) as context:

@@ -41,21 +41,32 @@ async def _create_location(client: AsyncClient, session: AsyncSession) -> str:
     return created.json()["org_unit_id"]
 
 
-async def _create_nomenclature(client: AsyncClient, *, name: str) -> str:
+async def _create_nomenclature(
+    client: AsyncClient,
+    *,
+    name: str,
+    is_stock_tracked: bool = True,
+    cost_price: str | None = None,
+) -> str:
     category = await client.post(
         "/api/catalog/categories",
         json={"name": f"{TEST_PREFIX}{uuid4().hex[:8]}", "parent_id": None},
     )
     assert category.status_code == 201, category.text
 
+    payload: dict = {
+        "sku": f"{TEST_PREFIX}{uuid4().hex[:8]}",
+        "name": name,
+        "unit": "kg",
+        "category_id": category.json()["category_id"],
+        "is_stock_tracked": is_stock_tracked,
+    }
+    if cost_price is not None:
+        payload["cost_price"] = cost_price
+
     nomenclature = await client.post(
         "/api/catalog/nomenclatures",
-        json={
-            "sku": f"{TEST_PREFIX}{uuid4().hex[:8]}",
-            "name": name,
-            "unit": "kg",
-            "category_id": category.json()["category_id"],
-        },
+        json=payload,
     )
     assert nomenclature.status_code == 201, nomenclature.text
 
@@ -586,3 +597,75 @@ async def test_component_can_be_added_to_draft_order(
         json={"nomenclature_id": salt_id, "quantity": "0"},
     )
     assert zero.status_code == 422
+
+
+async def test_non_stock_material_counts_in_cost_without_stock(
+    client: AsyncClient, db_session: AsyncSession
+) -> None:
+    """Вода не лежит на складе, но её цена входит в себестоимость выхода."""
+
+    org_unit_id = await _create_location(client, db_session)
+    meat_id = await _create_nomenclature(client, name="Говядина")
+    water_id = await _create_nomenclature(
+        client,
+        name="Вода",
+        is_stock_tracked=False,
+        cost_price="15",
+    )
+    main_id = await _create_nomenclature(client, name="Колбаса")
+
+    await _receive(client, org_unit_id, meat_id, quantity="10", unit_cost="400")
+
+    created = await client.post(
+        "/api/production/orders",
+        json={
+            "org_unit_id": org_unit_id,
+            "occurred_at": OCCURRED_AT,
+            "components": [
+                {"nomenclature_id": meat_id, "quantity": "10"},
+                {"nomenclature_id": water_id, "quantity": "2"},
+            ],
+            "outputs": [{"nomenclature_id": main_id}],
+        },
+    )
+    assert created.status_code == 201, created.text
+    order_id = created.json()["id"]
+
+    detail = (await client.get(f"/api/production/orders/{order_id}")).json()
+    water_line = next(
+        line for line in detail["lines"] if line["nomenclature_id"] == water_id
+    )
+    assert water_line["is_stock_tracked"] is False
+    assert water_line["cost_price"] == 1500
+
+    output_line = next(
+        line for line in detail["lines"] if line["role"] == "output"
+    )
+    updated = await client.patch(
+        f"/api/production/orders/{order_id}",
+        json={"actuals": [{"line_id": output_line["id"], "quantity": "9"}]},
+    )
+    assert updated.status_code == 200, updated.text
+
+    posted = await client.post(f"/api/production/orders/{order_id}/post")
+    assert posted.status_code == 200, posted.text
+
+    detail = (await client.get(f"/api/production/orders/{order_id}")).json()
+    output = next(line for line in detail["lines"] if line["role"] == "output")
+    # Мясо 10 кг × 400 ₽ = 4000 ₽, вода 2 кг × 15 ₽ = 30 ₽.
+    assert output["cost"] == 403000
+
+    # Вода не попала на склад: ни остатка, ни движений.
+    assert Decimal(
+        (await _balance(client, org_unit_id, water_id))["quantity"]
+    ) == Decimal(0)
+
+    movements = await client.get(
+        "/api/inventory/movements",
+        params={"org_unit_id": org_unit_id, "limit": 100},
+    )
+    assert movements.status_code == 200, movements.text
+    assert all(
+        item["nomenclature_id"] != water_id
+        for item in movements.json()["items"]
+    )

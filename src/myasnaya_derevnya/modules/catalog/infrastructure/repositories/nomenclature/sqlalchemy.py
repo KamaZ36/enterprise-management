@@ -5,6 +5,9 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from myasnaya_derevnya.core.database.search import like_pattern
+from myasnaya_derevnya.modules.catalog.application.dto import (
+    NomenclatureStockSettings,
+)
 from myasnaya_derevnya.modules.catalog.domain.entities.nomenclature import (
     Nomenclature,
     UnitOfMeasurement,
@@ -32,6 +35,8 @@ class SQLAlchemyNomenclatureRepository(NomenclatureRepository):
                 description=nomenclature.description,
                 requires_vetis=nomenclature.requires_vetis,
                 gtin=nomenclature.gtin,
+                is_stock_tracked=nomenclature.is_stock_tracked,
+                cost_price=nomenclature.cost_price,
                 created_at=nomenclature.created_at,
             )
         )
@@ -50,6 +55,8 @@ class SQLAlchemyNomenclatureRepository(NomenclatureRepository):
                 description=nomenclature.description,
                 requires_vetis=nomenclature.requires_vetis,
                 gtin=nomenclature.gtin,
+                is_stock_tracked=nomenclature.is_stock_tracked,
+                cost_price=nomenclature.cost_price,
             )
         )
 
@@ -89,6 +96,27 @@ class SQLAlchemyNomenclatureRepository(NomenclatureRepository):
         rows = (await self._session.execute(stmt)).all()
 
         return {row[0]: row[1] for row in rows}
+
+    async def get_stock_settings(
+        self, nomenclature_ids: set[UUID]
+    ) -> dict[UUID, NomenclatureStockSettings]:
+        if not nomenclature_ids:
+            return {}
+
+        stmt = select(
+            NOMENCLATURES_TABLE.c.id,
+            NOMENCLATURES_TABLE.c.is_stock_tracked,
+            NOMENCLATURES_TABLE.c.cost_price,
+        ).where(NOMENCLATURES_TABLE.c.id.in_(nomenclature_ids))
+        rows = (await self._session.execute(stmt)).all()
+
+        return {
+            row[0]: NomenclatureStockSettings(
+                is_stock_tracked=row[1],
+                cost_price=row[2],
+            )
+            for row in rows
+        }
 
     async def get_ids_by_search(self, search: str, *, limit: int) -> list[UUID]:
         tokens = [token for token in search.split() if token.strip()]
@@ -146,4 +174,6 @@ class SQLAlchemyNomenclatureRepository(NomenclatureRepository):
             description=row["description"],
             requires_vetis=row["requires_vetis"],
             gtin=row["gtin"],
+            is_stock_tracked=row["is_stock_tracked"],
+            cost_price=row["cost_price"],
         )

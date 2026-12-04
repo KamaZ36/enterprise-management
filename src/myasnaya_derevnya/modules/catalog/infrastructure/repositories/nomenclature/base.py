@@ -1,6 +1,9 @@
 from abc import ABC, abstractmethod
 from uuid import UUID
 
+from myasnaya_derevnya.modules.catalog.application.dto import (
+    NomenclatureStockSettings,
+)
 from myasnaya_derevnya.modules.catalog.domain.entities.nomenclature import Nomenclature
 
 
@@ -26,6 +29,13 @@ class NomenclatureRepository(ABC):
         self, nomenclature_ids: set[UUID]
     ) -> dict[UUID, bool]:
         """Признак обязательности ВетИСа по номенклатурам."""
+        raise NotImplementedError
+
+    @abstractmethod
+    async def get_stock_settings(
+        self, nomenclature_ids: set[UUID]
+    ) -> dict[UUID, NomenclatureStockSettings]:
+        """Складской учёт и цена для себестоимости по номенклатурам."""
         raise NotImplementedError
 
     @abstractmethod

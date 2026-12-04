@@ -63,6 +63,10 @@ NOMENCLATURES_TABLE = Table(
     ),
     Column("gtin", String(14), nullable=True),
     Column(
+        "is_stock_tracked", Boolean, nullable=False, server_default="true"
+    ),
+    Column("cost_price", BigInteger, nullable=True),
+    Column(
         "requires_vetis", Boolean, nullable=False, server_default="false"
     ),
     Column("image_url", String(512), nullable=True),
@@ -84,6 +88,10 @@ NOMENCLATURES_TABLE = Table(
         "gtin",
         unique=True,
         postgresql_where=text("gtin IS NOT NULL"),
+    ),
+    CheckConstraint(
+        "cost_price IS NULL OR cost_price >= 0",
+        name="cost_price_non_negative",
     ),
     schema=DATABASE_SCHEMA,
 )

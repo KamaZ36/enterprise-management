@@ -87,6 +87,8 @@ class ProductionOrderLineItem:
     loss_kind: LossKind | None = None
     output_kind: OutputKind | None = None
     cost: int | None = None
+    is_stock_tracked: bool = True
+    cost_price: int | None = None
     available_lots: tuple[ProductionOrderLotItem, ...] = ()
 
 
