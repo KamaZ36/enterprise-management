@@ -1,3 +1,4 @@
+from decimal import ROUND_HALF_UP, Decimal
 from uuid import UUID
 
 from myasnaya_derevnya.core.errors import ForbiddenError
@@ -77,6 +78,7 @@ class GetProductionOrderInteractor:
             nomenclature_ids=component_nomenclature_ids,
         )
         available_by_nomenclature: dict[UUID, list[ProductionOrderLotItem]] = {}
+        lot_unit_costs: dict[UUID, Decimal] = {}
         for lot in available:
             available_by_nomenclature.setdefault(lot.nomenclature_id, []).append(
                 ProductionOrderLotItem(
@@ -84,13 +86,44 @@ class GetProductionOrderInteractor:
                     code=lot.code,
                     quantity=lot.quantity,
                     expires_at=lot.expires_at,
+                    unit_cost=lot.unit_cost,
                 )
             )
+            if lot.unit_cost is not None:
+                lot_unit_costs[lot.id] = lot.unit_cost
+
+        average_costs = await self._inventory_api.average_unit_costs(
+            org_unit_id=order.org_unit_id,
+            nomenclature_ids=component_nomenclature_ids,
+        )
 
         component_line_ids = {line.id for line in order.components}
         lot_codes = await self._inventory_api.lot_codes(
             line.lot_id for line in order.lines if line.lot_id is not None
         )
+
+        def unit_cost_for(line: object) -> int | None:
+            nomenclature_id = getattr(line, "nomenclature_id", None)
+            if line.id not in component_line_ids or nomenclature_id is None:
+                return None
+
+            setting = settings.get(nomenclature_id)
+            if setting is not None and not setting.is_stock_tracked:
+                return setting.cost_price
+
+            lot_id = getattr(line, "lot_id", None)
+            if lot_id is not None and lot_id in lot_unit_costs:
+                return _rubles_to_kopecks(lot_unit_costs[lot_id])
+
+            average = average_costs.get(nomenclature_id)
+            if average is None:
+                return None
+
+            return _rubles_to_kopecks(average)
+
+        line_unit_costs: dict[UUID, int | None] = {
+            line.id: unit_cost_for(line) for line in order.lines
+        }
 
         return ProductionOrderDetail(
             id=order.id,
@@ -146,7 +179,12 @@ class GetProductionOrderInteractor:
                         if line.nomenclature_id in settings
                         else None
                     ),
+                    unit_cost=line_unit_costs.get(line.id),
                 )
                 for line in order.lines
             ],
         )
+
+
+def _rubles_to_kopecks(value: Decimal) -> int:
+    return int((value * 100).quantize(Decimal(1), rounding=ROUND_HALF_UP))

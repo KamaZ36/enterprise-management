@@ -109,6 +109,21 @@ class SQLAlchemyStockBalanceRepository(StockBalanceRepository):
 
         return self._to_entity(row)
 
+    async def get_many(
+        self, org_unit_id: UUID, nomenclature_ids: Iterable[UUID]
+    ) -> dict[UUID, StockBalance]:
+        unique = list(dict.fromkeys(nomenclature_ids))
+        if not unique:
+            return {}
+
+        stmt = select(STOCK_BALANCES_TABLE).where(
+            STOCK_BALANCES_TABLE.c.org_unit_id == org_unit_id,
+            STOCK_BALANCES_TABLE.c.nomenclature_id.in_(unique),
+        )
+        rows = (await self._session.execute(stmt)).mappings().all()
+
+        return {row["nomenclature_id"]: self._to_entity(row) for row in rows}
+
     async def list_by_org_unit(self, org_unit_id: UUID) -> list[StockBalance]:
         stmt = (
             select(STOCK_BALANCES_TABLE)

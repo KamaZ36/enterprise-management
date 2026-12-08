@@ -68,6 +68,7 @@ class ProductionOrderLotItem:
     code: str
     quantity: Decimal
     expires_at: date | None = None
+    unit_cost: Decimal | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -89,6 +90,7 @@ class ProductionOrderLineItem:
     cost: int | None = None
     is_stock_tracked: bool = True
     cost_price: int | None = None
+    unit_cost: int | None = None
     available_lots: tuple[ProductionOrderLotItem, ...] = ()
 
 

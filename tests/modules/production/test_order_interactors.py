@@ -106,6 +106,7 @@ class FakeInventoryAPI:
         self.post_calls: list[dict] = []
         self.unpost_calls: list[UUID] = []
         self.available: tuple[LotOption, ...] = ()
+        self.average_costs: dict[UUID, Decimal] = {}
         self.lot_codes_map: dict[UUID, str] = {}
         self.lot_vetis_calls: list[dict] = []
 
@@ -125,6 +126,13 @@ class FakeInventoryAPI:
 
     async def available_lots(self, **kwargs) -> tuple[LotOption, ...]:
         return self.available
+
+    async def average_unit_costs(self, **kwargs) -> dict[UUID, Decimal]:
+        return {
+            nomenclature_id: cost
+            for nomenclature_id, cost in self.average_costs.items()
+            if nomenclature_id in set(kwargs.get("nomenclature_ids", ()))
+        }
 
     async def lot_codes(self, lot_ids) -> dict:
         return {
@@ -832,6 +840,7 @@ async def test_get_adds_component_lot_and_available_lots() -> None:
         code="LOT-1",
         quantity=Decimal(10),
         expires_at=date(2026, 12, 31),
+        unit_cost=Decimal("123.45"),
     )
     inventory.available = (lot,)
     inventory.lot_codes_map = {lot.id: lot.code}
@@ -849,7 +858,52 @@ async def test_get_adds_component_lot_and_available_lots() -> None:
     component = detail.lines[0]
     assert component.lot_id == lot.id
     assert component.lot_code == "LOT-1"
+    assert component.unit_cost == 12345
     assert [item.id for item in component.available_lots] == [lot.id]
+    assert component.available_lots[0].unit_cost == Decimal("123.45")
+
+
+async def test_get_shows_average_unit_cost_for_component() -> None:
+    point = location()
+    order = make_order(org_unit_id=point.id)
+    inventory, repository, staff_api, _ = build_on_order(order=order, loc=point)
+    inventory.average_costs = {COMPONENT_ID: Decimal(400)}
+    interactor = GetProductionOrderInteractor(
+        identity_provider=FakeIdentityProvider(uuid4()),
+        staff_api=staff_api,
+        inventory_api=inventory,
+        order_repository=repository,
+        catalog_api=FakeCatalogAPI(),
+    )
+
+    detail = await interactor(order.id)
+
+    component = next(line for line in detail.lines if line.role == "component")
+    assert component.unit_cost == 40000
+
+
+async def test_get_shows_cost_price_for_non_stock_component() -> None:
+    point = location()
+    order = make_order(org_unit_id=point.id)
+    inventory, repository, staff_api, _ = build_on_order(order=order, loc=point)
+    interactor = GetProductionOrderInteractor(
+        identity_provider=FakeIdentityProvider(uuid4()),
+        staff_api=staff_api,
+        inventory_api=inventory,
+        order_repository=repository,
+        catalog_api=FakeCatalogAPI(
+            settings={
+                COMPONENT_ID: NomenclatureStockSettings(
+                    is_stock_tracked=False, cost_price=1500
+                )
+            }
+        ),
+    )
+
+    detail = await interactor(order.id)
+
+    component = next(line for line in detail.lines if line.role == "component")
+    assert component.unit_cost == 1500
 
 
 def build_list(*, scope: AccessScope, locs: list[LocationInfo]):

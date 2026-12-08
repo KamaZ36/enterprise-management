@@ -120,6 +120,7 @@ class LotOption:
     code: str
     quantity: Decimal
     expires_at: date | None = None
+    unit_cost: Decimal | None = None
 
 
 class InventoryAPI:
@@ -197,6 +198,22 @@ class InventoryAPI:
 
         return balance.average_unit_cost
 
+    async def average_unit_costs(
+        self,
+        *,
+        org_unit_id: UUID,
+        nomenclature_ids: Iterable[UUID],
+    ) -> dict[UUID, Decimal]:
+        """Средняя себестоимость единицы по номенклатурам, рубли."""
+        balances = await self._balance_repository.get_many(
+            org_unit_id, list(dict.fromkeys(nomenclature_ids))
+        )
+
+        return {
+            nomenclature_id: balance.average_unit_cost
+            for nomenclature_id, balance in balances.items()
+        }
+
     async def has_stock(self, nomenclature_id: UUID) -> bool:
         """Есть ли положительный остаток по номенклатуре.
 
@@ -261,7 +278,7 @@ class InventoryAPI:
 
         items, _ = await self._lot_balance_reader.list_by_org_unit(
             org_unit_id,
-            with_cost=False,
+            with_cost=True,
             nomenclature_ids=unique_ids,
             limit=500,
             offset=0,
@@ -274,6 +291,7 @@ class InventoryAPI:
                 code=item.lot_code,
                 quantity=item.quantity,
                 expires_at=item.expires_at,
+                unit_cost=item.unit_cost,
             )
             for item in items
         )

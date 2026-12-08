@@ -134,6 +134,7 @@ class ProductionOrderLotSchema(BaseModel):
     code: str
     quantity: Decimal
     expires_at: date | None = None
+    unit_cost: Decimal | None = None
 
 
 class ProductionOrderLineSchema(BaseModel):
@@ -154,6 +155,7 @@ class ProductionOrderLineSchema(BaseModel):
     cost: int | None = None
     is_stock_tracked: bool = True
     cost_price: int | None = None
+    unit_cost: int | None = None
     available_lots: list[ProductionOrderLotSchema] = Field(default_factory=list)
 
     @classmethod
@@ -176,12 +178,14 @@ class ProductionOrderLineSchema(BaseModel):
             cost=item.cost,
             is_stock_tracked=item.is_stock_tracked,
             cost_price=item.cost_price,
+            unit_cost=item.unit_cost,
             available_lots=[
                 ProductionOrderLotSchema(
                     id=lot.id,
                     code=lot.code,
                     quantity=lot.quantity,
                     expires_at=lot.expires_at,
+                    unit_cost=lot.unit_cost,
                 )
                 for lot in item.available_lots
             ],

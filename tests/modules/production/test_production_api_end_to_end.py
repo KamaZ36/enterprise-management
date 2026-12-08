@@ -637,6 +637,12 @@ async def test_non_stock_material_counts_in_cost_without_stock(
     )
     assert water_line["is_stock_tracked"] is False
     assert water_line["cost_price"] == 1500
+    assert water_line["unit_cost"] == 1500
+
+    meat_line = next(
+        line for line in detail["lines"] if line["nomenclature_id"] == meat_id
+    )
+    assert meat_line["unit_cost"] == 40000
 
     output_line = next(
         line for line in detail["lines"] if line["role"] == "output"

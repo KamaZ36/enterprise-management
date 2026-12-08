@@ -87,12 +87,6 @@
           <template #default="{ row }">
             <template v-if="row.is_stock_tracked === false">
               <span class="muted">без склада</span>
-              <div
-                v-if="row.cost_price !== null && row.cost_price !== undefined"
-                class="muted"
-              >
-                {{ formatKopecks(row.cost_price) }}/ед.
-              </div>
             </template>
             <el-select
               v-else-if="editable"
@@ -112,6 +106,26 @@
               />
             </el-select>
             <span v-else>{{ row.lot_code ?? "—" }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="Цена" width="150" align="right">
+          <template #default="{ row }">
+            <span v-if="row.unit_cost === null || row.unit_cost === undefined">
+              —
+            </span>
+            <span v-else>{{ formatKopecks(row.unit_cost) }}</span>
+            <div
+              v-if="row.lot_id && row.unit_cost !== null && row.unit_cost !== undefined"
+              class="muted"
+            >
+              по партии
+            </div>
+            <div
+              v-else-if="row.is_stock_tracked !== false && row.unit_cost !== null && row.unit_cost !== undefined"
+              class="muted"
+            >
+              средняя
+            </div>
           </template>
         </el-table-column>
         <el-table-column label="Норма" width="140" align="right">
@@ -525,8 +539,12 @@ function formatDate(value: string): string {
 
 function lotLabel(lot: ProductionOrderLot): string {
   const expiry = lot.expires_at ? ` · до ${formatDate(lot.expires_at)}` : "";
+  const price =
+    lot.unit_cost === null || lot.unit_cost === undefined
+      ? ""
+      : ` · ${formatKopecks(Math.round(Number(lot.unit_cost) * 100))}`;
 
-  return `${lot.code} · ${formatQuantity(lot.quantity)}${expiry}`;
+  return `${lot.code} · ${formatQuantity(lot.quantity)}${expiry}${price}`;
 }
 
 function setLot(lineId: string, value: string | null | undefined): void {

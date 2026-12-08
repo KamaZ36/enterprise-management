@@ -5023,6 +5023,8 @@ export interface components {
             is_stock_tracked: boolean;
             /** Cost Price */
             cost_price?: number | null;
+            /** Unit Cost */
+            unit_cost?: number | null;
             /** Available Lots */
             available_lots?: components["schemas"]["ProductionOrderLotSchema"][];
         };
@@ -5084,6 +5086,8 @@ export interface components {
             quantity: string;
             /** Expires At */
             expires_at?: string | null;
+            /** Unit Cost */
+            unit_cost?: string | null;
         };
         /**
          * ProductionOrderStatus

@@ -27,6 +27,12 @@ class StockBalanceRepository(ABC):
         raise NotImplementedError
 
     @abstractmethod
+    async def get_many(
+        self, org_unit_id: UUID, nomenclature_ids: Iterable[UUID]
+    ) -> dict[UUID, StockBalance]:
+        raise NotImplementedError
+
+    @abstractmethod
     async def list_by_org_unit(self, org_unit_id: UUID) -> list[StockBalance]:
         raise NotImplementedError
 
