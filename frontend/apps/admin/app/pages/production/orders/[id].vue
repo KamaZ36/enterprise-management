@@ -52,20 +52,11 @@
       </h3>
 
       <div v-if="addOpen" class="add-line">
-        <el-select
+        <NomenclatureSelect
           v-model="addForm.nomenclature_id"
-          filterable
           placeholder="Позиция"
-          :loading="addLoading"
           class="add-line__name"
-        >
-          <el-option
-            v-for="item in addOptions"
-            :key="item.id"
-            :label="`${item.name} · ${item.sku}`"
-            :value="item.id"
-          />
-        </el-select>
+        />
         <el-input
           v-model="addForm.quantity"
           class="add-line__qty"
@@ -392,7 +383,6 @@ type ProductionOrderDetail =
   components["schemas"]["ProductionOrderDetailSchema"];
 type ProductionOrderLine =
   components["schemas"]["ProductionOrderLineSchema"];
-type Nomenclature = components["schemas"]["NomenclatureSchema"];
 type ProductionOrderLot =
   components["schemas"]["ProductionOrderLotSchema"];
 type ProductionVetisStatus = components["schemas"]["VetisStatus"];
@@ -433,9 +423,7 @@ const unposting = ref(false);
 const cancelling = ref(false);
 const error = ref("");
 const addOpen = ref(false);
-const addLoading = ref(false);
 const adding = ref(false);
-const addOptions = ref<Nomenclature[]>([]);
 const addForm = reactive({ nomenclature_id: "", quantity: "" });
 const actuals = reactive<Record<string, number | null>>({});
 const selectedLots = reactive<Record<string, string | null>>({});
@@ -644,28 +632,10 @@ async function load(): Promise<void> {
   }
 }
 
-async function openAdd(): Promise<void> {
+function openAdd(): void {
   addForm.nomenclature_id = "";
   addForm.quantity = "";
   addOpen.value = true;
-
-  if (addOptions.value.length) {
-    return;
-  }
-
-  addLoading.value = true;
-
-  try {
-    const { data, response } = await api.GET("/api/catalog/nomenclatures", {
-      params: { query: { limit: 100 } },
-    });
-
-    if (response.ok && data) {
-      addOptions.value = data.items;
-    }
-  } finally {
-    addLoading.value = false;
-  }
 }
 
 async function submitComponent(): Promise<void> {

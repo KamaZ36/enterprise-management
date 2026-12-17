@@ -144,19 +144,11 @@
             :key="`c-${index}`"
             class="line"
           >
-            <el-select
+            <NomenclatureSelect
               v-model="line.nomenclature_id"
-              filterable
               placeholder="Сырьё"
               class="line__name"
-            >
-              <el-option
-                v-for="item in nomenclatures"
-                :key="item.id"
-                :label="item.name"
-                :value="item.id"
-              />
-            </el-select>
+            />
             <el-input
               v-model="line.quantity"
               placeholder="Кол-во"
@@ -174,10 +166,6 @@
           <el-button text type="primary" @click="addComponent">
             + Сырьё
           </el-button>
-          <p v-if="nomenclaturesError" class="hint">{{ nomenclaturesError }}</p>
-          <p v-else-if="!nomenclatures.length" class="hint">
-            Номенклатуры пока нет — заведите её в «Справочниках».
-          </p>
 
           <h3 class="group">Выход</h3>
           <div
@@ -185,19 +173,11 @@
             :key="`o-${index}`"
             class="line"
           >
-            <el-select
+            <NomenclatureSelect
               v-model="line.nomenclature_id"
-              filterable
               placeholder="Готовая продукция"
               class="line__name"
-            >
-              <el-option
-                v-for="item in nomenclatures"
-                :key="item.id"
-                :label="item.name"
-                :value="item.id"
-              />
-            </el-select>
+            />
             <el-button
               text
               type="danger"
@@ -283,7 +263,6 @@ type ProductionOrderListItem =
   components["schemas"]["ProductionOrderListItemSchema"];
 type TechCardListItem = components["schemas"]["TechCardListItemSchema"];
 type Location = components["schemas"]["LocationSchema"];
-type Nomenclature = components["schemas"]["NomenclatureSchema"];
 
 const STATUS_TITLES: Record<string, string> = {
   draft: "Черновик",
@@ -308,8 +287,6 @@ const productionLocations = computed(() =>
   locations.value.filter((location) => location.type === "production"),
 );
 const techCards = ref<TechCardListItem[]>([]);
-const nomenclatures = ref<Nomenclature[]>([]);
-const nomenclaturesError = ref("");
 const total = ref(0);
 const page = ref(1);
 const locationId = ref<string | null>(null);
@@ -424,18 +401,6 @@ async function loadDictionaries(): Promise<void> {
 
   if (cardResponse.response.ok && cardResponse.data) {
     techCards.value = cardResponse.data.items;
-  }
-
-  const nomenclatureResponse = await api.GET("/api/catalog/nomenclatures", {
-    params: { query: { limit: 100 } },
-  });
-
-  if (nomenclatureResponse.response.ok && nomenclatureResponse.data) {
-    nomenclatures.value = nomenclatureResponse.data.items;
-    nomenclaturesError.value = "";
-  } else {
-    nomenclatures.value = [];
-    nomenclaturesError.value = "Не удалось загрузить номенклатуру";
   }
 
   if (can("production.order.read")) {

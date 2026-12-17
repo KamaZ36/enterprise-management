@@ -47,19 +47,11 @@
         :key="`c-${index}`"
         class="line"
       >
-        <el-select
+        <NomenclatureSelect
           v-model="line.nomenclature_id"
-          filterable
           placeholder="Сырьё"
           class="line__name"
-        >
-          <el-option
-            v-for="option in nomenclatures"
-            :key="option.id"
-            :label="option.name"
-            :value="option.id"
-          />
-        </el-select>
+        />
         <el-input v-model="line.quantity" placeholder="Кол-во" class="line__qty" />
         <el-button text type="danger" @click="form.components.splice(index, 1)">
           Убрать
@@ -73,19 +65,11 @@
         :key="`o-${index}`"
         class="line"
       >
-        <el-select
+        <NomenclatureSelect
           v-model="line.nomenclature_id"
-          filterable
           placeholder="Продукт"
           class="line__name"
-        >
-          <el-option
-            v-for="option in nomenclatures"
-            :key="option.id"
-            :label="option.name"
-            :value="option.id"
-          />
-        </el-select>
+        />
         <el-input v-model="line.quantity" placeholder="Кол-во" class="line__qty" />
         <el-select v-model="line.output_kind" class="line__kind">
           <el-option label="Основной" value="main" />
@@ -150,7 +134,6 @@ import { slugify } from "~/utils/slug";
 
 definePageMeta({ permissions: CAN.techCardCreate });
 
-type Nomenclature = components["schemas"]["NomenclatureSchema"];
 type TechCardLineInput = components["schemas"]["TechCardLineInputSchema"];
 
 const LOSS_TITLES: Record<string, string> = {
@@ -163,7 +146,6 @@ const LOSS_TITLES: Record<string, string> = {
 
 const api = useApi();
 
-const nomenclatures = ref<Nomenclature[]>([]);
 const saving = ref(false);
 const error = ref("");
 
@@ -207,16 +189,6 @@ function addOutput(): void {
 
 function addLoss(): void {
   form.losses.push({ loss_kind: "shrinkage", quantity: "" });
-}
-
-async function loadNomenclatures(): Promise<void> {
-  const { data, response } = await api.GET("/api/catalog/nomenclatures", {
-    params: { query: { limit: 100 } },
-  });
-
-  if (response.ok && data) {
-    nomenclatures.value = data.items;
-  }
 }
 
 function buildLines(): TechCardLineInput[] {
@@ -279,8 +251,6 @@ async function submit(): Promise<void> {
     saving.value = false;
   }
 }
-
-onMounted(loadNomenclatures);
 </script>
 
 <style scoped>

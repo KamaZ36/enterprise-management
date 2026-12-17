@@ -27,22 +27,13 @@
         <LocationOptions :locations="locations" />
       </el-select>
 
-      <el-select
+      <NomenclatureSelect
         v-model="nomenclatureId"
-        filterable
         clearable
         placeholder="Все номенклатуры"
         style="width: 280px"
         @change="reload"
-      >
-        <el-option label="Все номенклатуры" :value="''" />
-        <el-option
-          v-for="item in nomenclatures"
-          :key="item.id"
-          :label="item.sku ? `${item.name} · ${item.sku}` : item.name"
-          :value="item.id"
-        />
-      </el-select>
+      />
 
       <el-select
         v-model="movementTypes"
@@ -151,14 +142,12 @@ import { label, MOVEMENT_TYPES } from "~/utils/labels";
 import type { Location } from "~/utils/locations";
 
 type MovementItem = components["schemas"]["MovementItemSchema"];
-type Nomenclature = components["schemas"]["NomenclatureSchema"];
 
 const PAGE_SIZE = 50;
 
 const api = useApi();
 
 const locations = ref<Location[]>([]);
-const nomenclatures = ref<Nomenclature[]>([]);
 const items = ref<MovementItem[]>([]);
 const total = ref(0);
 const page = ref(1);
@@ -216,20 +205,6 @@ async function loadLocations(): Promise<void> {
   }
 }
 
-async function loadNomenclatures(): Promise<void> {
-  if (!canAll(CAN.movementsOpen)) {
-    return;
-  }
-
-  const { data, response } = await api.GET("/api/catalog/nomenclatures", {
-    params: { query: { limit: 100 } },
-  });
-
-  if (response.ok && data) {
-    nomenclatures.value = data.items;
-  }
-}
-
 async function load(): Promise<void> {
   pending.value = true;
   error.value = "";
@@ -277,7 +252,6 @@ async function reload(): Promise<void> {
 
 onMounted(async () => {
   await loadLocations();
-  await loadNomenclatures();
   await load();
 });
 </script>
