@@ -101,6 +101,21 @@ class SQLAlchemyPosAgentRepository(PosAgentRepository):
 
         return [self._to_entity(row) for row in rows]
 
+    async def list_all(self) -> list[PosAgent]:
+        rows = (
+            (
+                await self._session.execute(
+                    select(POS_AGENTS_TABLE).order_by(
+                        POS_AGENTS_TABLE.c.created_at.asc()
+                    )
+                )
+            )
+            .mappings()
+            .all()
+        )
+
+        return [self._to_entity(row) for row in rows]
+
     @staticmethod
     def _to_entity(row) -> PosAgent:
         return PosAgent(

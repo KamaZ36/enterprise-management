@@ -164,7 +164,7 @@
     <el-dialog
       v-model="agentsOpen"
       :title="agentsTarget ? `Агенты · ${agentsTarget.name}` : 'Агенты'"
-      width="1000"
+      width="1160"
     >
       <el-alert
         v-if="agentsError"
@@ -174,6 +174,12 @@
         show-icon
         class="page__error"
       />
+
+      <div class="muted agents-hint">
+        Агент отвечает раз в 5 минут: «На связи» — ответ за последние 10 минут,
+        «Давно не отвечает» — 10–30 минут, «Пропал» — больше 30 минут. Сводка
+        по всем кассам — <NuxtLink to="/pos/monitoring">в мониторинге</NuxtLink>.
+      </div>
 
       <div class="agents-toolbar">
         <el-button
@@ -216,12 +222,13 @@
           </template>
         </el-table-column>
 
-        <el-table-column label="Статус" width="130">
+        <el-table-column label="Статус" width="160">
           <template #default="{ row }">
             <el-tag :type="agentStatusType((row as PosAgent).status)" size="small">
               {{ AGENT_STATUS_LABELS[(row as PosAgent).status] ?? (row as PosAgent).status }}
             </el-tag>
             <div v-if="!(row as PosAgent).is_active" class="muted">ключ отозван</div>
+            <div v-else class="muted">{{ connectionLabel(row as PosAgent) }}</div>
           </template>
         </el-table-column>
 
@@ -234,6 +241,12 @@
         <el-table-column label="Последняя связь" width="165">
           <template #default="{ row }">
             {{ (row as PosAgent).last_seen_at ? formatDate((row as PosAgent).last_seen_at!) : "—" }}
+          </template>
+        </el-table-column>
+
+        <el-table-column label="Последний обмен" width="165">
+          <template #default="{ row }">
+            {{ (row as PosAgent).last_success_at ? formatDate((row as PosAgent).last_success_at!) : "—" }}
           </template>
         </el-table-column>
 
@@ -409,6 +422,14 @@ function formatDate(value: string): string {
     dateStyle: "short",
     timeStyle: "short",
   });
+}
+
+function connectionLabel(agent: PosAgent): string {
+  if (!agent.last_seen_at) return "Ожидает подключения";
+  const minutes = (Date.now() - new Date(agent.last_seen_at).getTime()) / 60000;
+  if (minutes > 30) return "Пропал — нет связи";
+  if (minutes > 10) return "Давно не отвечает";
+  return "На связи";
 }
 
 function reasonOf(status: number, body: unknown, fallback: string): string {
@@ -722,6 +743,11 @@ onMounted(async () => {
   color: var(--el-color-danger);
   font-size: 12px;
   line-height: 1.3;
+}
+
+.agents-hint {
+  margin-bottom: 8px;
+  line-height: 1.4;
 }
 
 .agents-toolbar {

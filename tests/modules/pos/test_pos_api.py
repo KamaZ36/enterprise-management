@@ -126,6 +126,32 @@ async def test_agent_and_admin_sales_flow(
         assert heartbeat.status_code == 200, heartbeat.text
         assert heartbeat.json()["server_time"]
 
+        # Проверка связи из первого запуска агента: ИДорг ещё не известен.
+        blank_heartbeat = await agent.post(
+            "/api/pos/heartbeat",
+            json={
+                "install_id": AGENT_INSTALL_ID,
+                "version": "1.0.0",
+                "hostname": "PC-TEST-01",
+                "source": {"doka_org_id": ""},
+                "status": "ok",
+                "pending_receipts": 0,
+            },
+        )
+        assert blank_heartbeat.status_code == 200, blank_heartbeat.text
+
+        # А вот чужой ИДорг в heartbeat по-прежнему отвергается.
+        wrong_heartbeat = await agent.post(
+            "/api/pos/heartbeat",
+            json={
+                "install_id": AGENT_INSTALL_ID,
+                "source": {"doka_org_id": "964896450583"},
+                "status": "ok",
+                "pending_receipts": 0,
+            },
+        )
+        assert wrong_heartbeat.status_code == 403
+
         imported = await agent.post("/api/pos/receipts", json=agent_payload())
         assert imported.status_code == 200, imported.text
         assert [item["status"] for item in imported.json()["results"]] == [

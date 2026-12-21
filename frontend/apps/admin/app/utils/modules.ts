@@ -7,6 +7,7 @@ import {
   Goods,
   Grid,
   Key,
+  Monitor,
   Money,
   OfficeBuilding,
   Switch,
@@ -26,6 +27,7 @@ export const MODULE_ICONS: Record<string, Component> = {
   Grid,
   Key,
   Money,
+  Monitor,
   Switch,
 };
 
@@ -225,6 +227,12 @@ export const MODULES: ModuleDefinition[
     title: "Продажи DoKa",
     icon: "Money",
     tabs: [
+      {
+        path: "/pos/monitoring",
+        title: "Мониторинг",
+        icon: "Monitor",
+        permissions: CAN.posMonitoringOpen,
+      },
       {
         path: "/pos/receipts",
         title: "Чеки",

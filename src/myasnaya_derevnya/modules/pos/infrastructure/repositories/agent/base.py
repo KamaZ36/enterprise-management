@@ -24,3 +24,7 @@ class PosAgentRepository(ABC):
     @abstractmethod
     async def list_by_source(self, source_id: UUID) -> list[PosAgent]:
         raise NotImplementedError
+
+    @abstractmethod
+    async def list_all(self) -> list[PosAgent]:
+        raise NotImplementedError

@@ -17,6 +17,12 @@ class AgentSourceSchema(BaseModel):
     doka_org_id: str = Field(min_length=1, max_length=32)
 
 
+class HeartbeatSourceSchema(BaseModel):
+    """Источник в heartbeat. До первого разбора файла ИДорг ещё неизвестен."""
+
+    doka_org_id: str = Field(default="", max_length=32)
+
+
 class AgentInfoSchema(BaseModel):
     install_id: str = Field(min_length=1, max_length=64)
     version: str | None = Field(default=None, max_length=32)
@@ -134,7 +140,7 @@ class HeartbeatSchema(BaseModel):
     install_id: str = Field(min_length=1, max_length=64)
     version: str | None = Field(default=None, max_length=32)
     hostname: str | None = Field(default=None, max_length=255)
-    source: AgentSourceSchema
+    source: HeartbeatSourceSchema
     status: str = Field(default="ok", max_length=16)
     pending_receipts: int = Field(default=0, ge=0)
     last_success_at: datetime | None = None

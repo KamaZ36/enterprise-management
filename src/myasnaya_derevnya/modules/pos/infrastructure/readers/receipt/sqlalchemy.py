@@ -9,6 +9,7 @@ from myasnaya_derevnya.modules.pos.application.dto import (
     PosReceiptDetail,
     PosReceiptLineItem,
     PosReceiptListItem,
+    PosSourceReceiptStats,
 )
 from myasnaya_derevnya.modules.pos.infrastructure.readers.receipt.base import (
     PosReceiptReader,
@@ -123,6 +124,61 @@ class SQLAlchemyPosReceiptReader(PosReceiptReader):
             raw=row["raw"],
             lines=tuple(self._to_line_item(line) for line in line_rows),
         )
+
+    async def stats_by_source(
+        self, source_ids: frozenset[UUID]
+    ) -> dict[UUID, PosSourceReceiptStats]:
+        if not source_ids:
+            return {}
+
+        stmt = (
+            select(
+                POS_RECEIPTS_TABLE.c.source_id,
+                POS_RECEIPTS_TABLE.c.status,
+                func.count().label("count"),
+                func.max(POS_RECEIPTS_TABLE.c.created_at).label("last_receipt_at"),
+            )
+            .where(POS_RECEIPTS_TABLE.c.source_id.in_(source_ids))
+            .group_by(
+                POS_RECEIPTS_TABLE.c.source_id,
+                POS_RECEIPTS_TABLE.c.status,
+            )
+        )
+        rows = (await self._session.execute(stmt)).mappings().all()
+
+        accumulated: dict[UUID, dict] = {}
+        for row in rows:
+            source_id = row["source_id"]
+            data = accumulated.setdefault(
+                source_id,
+                {
+                    "total": 0,
+                    "new": 0,
+                    "needs_mapping": 0,
+                    "ready": 0,
+                    "needs_stock": 0,
+                    "posted": 0,
+                    "failed": 0,
+                    "ignored": 0,
+                    "last_receipt_at": None,
+                },
+            )
+            count = int(row["count"] or 0)
+            data["total"] += count
+            status = row["status"]
+            if status in data and status not in ("total", "last_receipt_at"):
+                data[status] += count
+            last_receipt_at = row["last_receipt_at"]
+            if last_receipt_at is not None and (
+                data["last_receipt_at"] is None
+                or last_receipt_at > data["last_receipt_at"]
+            ):
+                data["last_receipt_at"] = last_receipt_at
+
+        return {
+            source_id: PosSourceReceiptStats(source_id=source_id, **data)
+            for source_id, data in accumulated.items()
+        }
 
     def _line_count(self):
         return (

@@ -10,6 +10,9 @@ from myasnaya_derevnya.modules.pos.application.interactors.create_source import 
 from myasnaya_derevnya.modules.pos.application.interactors.delete_product_mapping import (
     DeletePosProductMappingInteractor,
 )
+from myasnaya_derevnya.modules.pos.application.interactors.get_monitoring import (
+    GetPosMonitoringInteractor,
+)
 from myasnaya_derevnya.modules.pos.application.interactors.get_receipt import (
     GetPosReceiptInteractor,
 )
@@ -183,6 +186,9 @@ class PosDepProvider(Provider):
         SetPosAgentActiveInteractor, scope=Scope.REQUEST
     )
     list_agents_interactor = provide(ListPosAgentsInteractor, scope=Scope.REQUEST)
+    get_monitoring_interactor = provide(
+        GetPosMonitoringInteractor, scope=Scope.REQUEST
+    )
     import_receipts_interactor = provide(
         ImportPosReceiptsInteractor, scope=Scope.REQUEST
     )

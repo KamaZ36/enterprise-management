@@ -2056,6 +2056,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/pos/monitoring": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Monitoring
+         * @description Мониторинг касс DoKa: связь агентов, последние чеки, очередь
+         */
+        get: operations["get_monitoring_api_pos_monitoring_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pos/sources": {
         parameters: {
             query?: never;
@@ -3565,7 +3585,7 @@ export interface components {
             version?: string | null;
             /** Hostname */
             hostname?: string | null;
-            source: components["schemas"]["AgentSourceSchema"];
+            source: components["schemas"]["HeartbeatSourceSchema"];
             /**
              * Status
              * @default ok
@@ -3582,6 +3602,17 @@ export interface components {
             last_error?: string | null;
             /** Clock Utc */
             clock_utc?: string | null;
+        };
+        /**
+         * HeartbeatSourceSchema
+         * @description Источник в heartbeat. До первого разбора файла ИДорг ещё неизвестен.
+         */
+        HeartbeatSourceSchema: {
+            /**
+             * Doka Org Id
+             * @default
+             */
+            doka_org_id: string;
         };
         /** ImportPosReceiptResultSchema */
         ImportPosReceiptResultSchema: {
@@ -4594,6 +4625,96 @@ export interface components {
             name: string;
             /** Is Active */
             is_active: boolean;
+        };
+        /** PosMonitoringAgentSchema */
+        PosMonitoringAgentSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Install Id */
+            install_id: string | null;
+            /** Hostname */
+            hostname: string | null;
+            /** Version */
+            version: string | null;
+            /** Api Key Prefix */
+            api_key_prefix: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Status */
+            status: string;
+            /** Connection State */
+            connection_state: string;
+            /** Pending Receipts */
+            pending_receipts: number;
+            /** Last Seen At */
+            last_seen_at: string | null;
+            /** Last Success At */
+            last_success_at: string | null;
+            /** Last Error */
+            last_error: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /** PosMonitoringReceiptsSchema */
+        PosMonitoringReceiptsSchema: {
+            /** Total */
+            total: number;
+            /** New */
+            new: number;
+            /** Needs Mapping */
+            needs_mapping: number;
+            /** Ready */
+            ready: number;
+            /** Needs Stock */
+            needs_stock: number;
+            /** Posted */
+            posted: number;
+            /** Failed */
+            failed: number;
+            /** Ignored */
+            ignored: number;
+            /** Last Receipt At */
+            last_receipt_at: string | null;
+        };
+        /** PosMonitoringSchema */
+        PosMonitoringSchema: {
+            /**
+             * Server Time
+             * Format: date-time
+             */
+            server_time: string;
+            /** Sources */
+            sources: components["schemas"]["PosMonitoringSourceSchema"][];
+        };
+        /** PosMonitoringSourceSchema */
+        PosMonitoringSourceSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Doka Org Id */
+            doka_org_id: string;
+            /** Name */
+            name: string;
+            /**
+             * Org Unit Id
+             * Format: uuid
+             */
+            org_unit_id: string;
+            /** Org Unit Name */
+            org_unit_name: string | null;
+            /** Is Active */
+            is_active: boolean;
+            /** Agents */
+            agents: components["schemas"]["PosMonitoringAgentSchema"][];
+            receipts: components["schemas"]["PosMonitoringReceiptsSchema"];
         };
         /** PosPostResultSchema */
         PosPostResultSchema: {
@@ -10498,6 +10619,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_monitoring_api_pos_monitoring_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosMonitoringSchema"];
                 };
             };
         };

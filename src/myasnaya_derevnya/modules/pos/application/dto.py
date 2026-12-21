@@ -111,6 +111,57 @@ class PosReceiptListPage:
 
 
 @dataclass(frozen=True, slots=True)
+class PosSourceReceiptStats:
+    """Сводка по чекам источника для панели мониторинга."""
+
+    source_id: UUID
+    total: int = 0
+    new: int = 0
+    needs_mapping: int = 0
+    ready: int = 0
+    needs_stock: int = 0
+    posted: int = 0
+    failed: int = 0
+    ignored: int = 0
+    last_receipt_at: datetime | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class PosMonitoringAgentItem:
+    id: UUID
+    install_id: str | None
+    hostname: str | None
+    version: str | None
+    api_key_prefix: str
+    is_active: bool
+    status: str
+    connection_state: str
+    pending_receipts: int
+    last_seen_at: datetime | None
+    last_success_at: datetime | None
+    last_error: str | None
+    created_at: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class PosMonitoringSourceItem:
+    id: UUID
+    doka_org_id: str
+    name: str
+    org_unit_id: UUID
+    org_unit_name: str | None
+    is_active: bool
+    agents: tuple[PosMonitoringAgentItem, ...]
+    receipts: PosSourceReceiptStats
+
+
+@dataclass(frozen=True, slots=True)
+class PosMonitoringSnapshot:
+    server_time: datetime
+    sources: tuple[PosMonitoringSourceItem, ...]
+
+
+@dataclass(frozen=True, slots=True)
 class PosProductMappingItem:
     id: UUID
     source_id: UUID

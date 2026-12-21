@@ -8,6 +8,9 @@ from myasnaya_derevnya.modules.pos.application.dto import (
     PosAgentItem,
     PosBatchPostResult,
     PosLocationItem,
+    PosMonitoringAgentItem,
+    PosMonitoringSnapshot,
+    PosMonitoringSourceItem,
     PosPostResult,
     PosProductMappingItem,
     PosReceiptDetail,
@@ -15,6 +18,7 @@ from myasnaya_derevnya.modules.pos.application.dto import (
     PosReceiptListItem,
     PosReceiptListPage,
     PosSourceItem,
+    PosSourceReceiptStats,
     PosUnmappedProductItem,
 )
 
@@ -118,6 +122,107 @@ class SetPosAgentActiveSchema(BaseModel):
 class PosAgentKeySchema(BaseModel):
     agent: PosAgentSchema
     api_key: str
+
+
+class PosMonitoringAgentSchema(BaseModel):
+    id: UUID
+    install_id: str | None
+    hostname: str | None
+    version: str | None
+    api_key_prefix: str
+    is_active: bool
+    status: str
+    connection_state: str
+    pending_receipts: int
+    last_seen_at: datetime | None
+    last_success_at: datetime | None
+    last_error: str | None
+    created_at: datetime
+
+    @classmethod
+    def from_dto(cls, item: PosMonitoringAgentItem) -> PosMonitoringAgentSchema:
+        return cls(
+            id=item.id,
+            install_id=item.install_id,
+            hostname=item.hostname,
+            version=item.version,
+            api_key_prefix=item.api_key_prefix,
+            is_active=item.is_active,
+            status=item.status,
+            connection_state=item.connection_state,
+            pending_receipts=item.pending_receipts,
+            last_seen_at=item.last_seen_at,
+            last_success_at=item.last_success_at,
+            last_error=item.last_error,
+            created_at=item.created_at,
+        )
+
+
+class PosMonitoringReceiptsSchema(BaseModel):
+    total: int
+    new: int
+    needs_mapping: int
+    ready: int
+    needs_stock: int
+    posted: int
+    failed: int
+    ignored: int
+    last_receipt_at: datetime | None
+
+    @classmethod
+    def from_dto(cls, item: PosSourceReceiptStats) -> PosMonitoringReceiptsSchema:
+        return cls(
+            total=item.total,
+            new=item.new,
+            needs_mapping=item.needs_mapping,
+            ready=item.ready,
+            needs_stock=item.needs_stock,
+            posted=item.posted,
+            failed=item.failed,
+            ignored=item.ignored,
+            last_receipt_at=item.last_receipt_at,
+        )
+
+
+class PosMonitoringSourceSchema(BaseModel):
+    id: UUID
+    doka_org_id: str
+    name: str
+    org_unit_id: UUID
+    org_unit_name: str | None
+    is_active: bool
+    agents: list[PosMonitoringAgentSchema]
+    receipts: PosMonitoringReceiptsSchema
+
+    @classmethod
+    def from_dto(cls, item: PosMonitoringSourceItem) -> PosMonitoringSourceSchema:
+        return cls(
+            id=item.id,
+            doka_org_id=item.doka_org_id,
+            name=item.name,
+            org_unit_id=item.org_unit_id,
+            org_unit_name=item.org_unit_name,
+            is_active=item.is_active,
+            agents=[
+                PosMonitoringAgentSchema.from_dto(agent) for agent in item.agents
+            ],
+            receipts=PosMonitoringReceiptsSchema.from_dto(item.receipts),
+        )
+
+
+class PosMonitoringSchema(BaseModel):
+    server_time: datetime
+    sources: list[PosMonitoringSourceSchema]
+
+    @classmethod
+    def from_dto(cls, snapshot: PosMonitoringSnapshot) -> PosMonitoringSchema:
+        return cls(
+            server_time=snapshot.server_time,
+            sources=[
+                PosMonitoringSourceSchema.from_dto(source)
+                for source in snapshot.sources
+            ],
+        )
 
 
 class PosReceiptLineSchema(BaseModel):

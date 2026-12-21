@@ -5,6 +5,7 @@ from uuid import UUID
 from myasnaya_derevnya.modules.pos.application.dto import (
     PosReceiptDetail,
     PosReceiptListItem,
+    PosSourceReceiptStats,
 )
 
 
@@ -25,4 +26,10 @@ class PosReceiptReader(ABC):
 
     @abstractmethod
     async def get(self, receipt_id: UUID) -> PosReceiptDetail | None:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def stats_by_source(
+        self, source_ids: frozenset[UUID]
+    ) -> dict[UUID, PosSourceReceiptStats]:
         raise NotImplementedError

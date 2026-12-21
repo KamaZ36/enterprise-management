@@ -44,6 +44,7 @@ export const CAN = {
   posReceiptsManage: ["pos.receipt_manage"],
   posProductMapOpen: ["pos.source_read", "pos.receipt_read", "nomenclature.read"],
   posReceiptsMap: ["pos.receipt_manage", "nomenclature.read"],
+  posMonitoringOpen: ["pos.source_read"],
 } as const;
 
 export const SECTIONS = [

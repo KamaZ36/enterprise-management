@@ -13,6 +13,10 @@ from myasnaya_derevnya.modules.pos.application.interactors.delete_product_mappin
     DeletePosProductMappingCommand,
     DeletePosProductMappingInteractor,
 )
+from myasnaya_derevnya.modules.pos.application.interactors.get_monitoring import (
+    GetPosMonitoringInteractor,
+    GetPosMonitoringQuery,
+)
 from myasnaya_derevnya.modules.pos.application.interactors.get_receipt import (
     GetPosReceiptInteractor,
     GetPosReceiptQuery,
@@ -75,6 +79,7 @@ from myasnaya_derevnya.modules.pos.presentation.api.v1.schemas import (
     PosAgentSchema,
     PosBatchPostResultSchema,
     PosLocationSchema,
+    PosMonitoringSchema,
     PosPostResultSchema,
     PosProductMappingSchema,
     PosReceiptDetailSchema,
@@ -88,6 +93,19 @@ from myasnaya_derevnya.modules.pos.presentation.api.v1.schemas import (
 )
 
 router = APIRouter(prefix="/api/pos", tags=["Продажи DoKa"])
+
+
+@router.get(
+    "/monitoring",
+    response_model=PosMonitoringSchema,
+    description="Мониторинг касс DoKa: связь агентов, последние чеки, очередь",
+)
+async def get_monitoring(request: Request) -> PosMonitoringSchema:
+    async with container(context={Request: request}) as context:
+        interactor = await context.get(GetPosMonitoringInteractor)
+        snapshot = await interactor(GetPosMonitoringQuery())
+
+    return PosMonitoringSchema.from_dto(snapshot)
 
 
 @router.get(

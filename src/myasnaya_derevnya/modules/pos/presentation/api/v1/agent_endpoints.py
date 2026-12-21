@@ -65,8 +65,9 @@ async def heartbeat(
         authenticator = await context.get(PosAgentAuthenticator)
         authenticated = await authenticator.authenticate()
 
-        if authenticated.source.doka_org_id != data.source.doka_org_id.strip():
-            raise AgentSourceMismatchError(data.source.doka_org_id)
+        reported_org_id = data.source.doka_org_id.strip()
+        if reported_org_id and authenticated.source.doka_org_id != reported_org_id:
+            raise AgentSourceMismatchError(reported_org_id)
 
         command = RegisterHeartbeatCommand(
             agent=authenticated.agent,
