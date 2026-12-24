@@ -10,3 +10,4 @@ class DocumentType(StrEnum):
     OPENING_BALANCE = "opening_balance"
     PRODUCTION = "production"
     SALE = "sale"
+    SALE_REVERSAL = "sale_reversal"

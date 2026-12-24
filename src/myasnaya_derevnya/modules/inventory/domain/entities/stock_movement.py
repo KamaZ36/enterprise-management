@@ -17,6 +17,7 @@ class MovementType(StrEnum):
     WRITE_OFF = "write_off"
     SHIPMENT = "shipment"
     SALE = "sale"
+    SALE_RETURN = "sale_return"
     TRANSFER_OUT = "transfer_out"
     TRANSFER_IN = "transfer_in"
     INVENTORY_SURPLUS = "inventory_surplus"
@@ -30,6 +31,7 @@ class MovementType(StrEnum):
 INBOUND_TYPES = frozenset(
     {
         MovementType.RECEIPT,
+        MovementType.SALE_RETURN,
         MovementType.TRANSFER_IN,
         MovementType.INVENTORY_SURPLUS,
         MovementType.OPENING_BALANCE,

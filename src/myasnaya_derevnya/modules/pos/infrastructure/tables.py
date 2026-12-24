@@ -28,7 +28,8 @@ POS_SOURCES_TABLE = Table(
     "sources",
     metadata,
     Column("id", UUID, primary_key=True),
-    Column("doka_org_id", String(32), nullable=False),
+    Column("kind", String(16), nullable=False, server_default="doka"),
+    Column("doka_org_id", String(32), nullable=True),
     Column("name", String(255), nullable=False),
     Column("org_unit_id", UUID, nullable=False),
     Column("is_active", Boolean, nullable=False, server_default="true"),
@@ -36,14 +37,18 @@ POS_SOURCES_TABLE = Table(
         "created_at", DateTime(timezone=True), nullable=False, server_default=func.now()
     ),
     Column(
-        "updated_at",
-        DateTime(timezone=True),
-        nullable=False,
+        "updated_at", DateTime(timezone=True), nullable=False,
         server_default=func.now(),
         onupdate=func.now(),
     ),
     UniqueConstraint("doka_org_id", name="uq_pos_sources_doka_org_id"),
     Index("ix_pos_sources_org_unit_id", "org_unit_id"),
+    Index(
+        "uq_pos_sources_manual_org_unit",
+        "org_unit_id",
+        unique=True,
+        postgresql_where=text("kind = 'manual'"),
+    ),
     schema=DATABASE_SCHEMA,
 )
 

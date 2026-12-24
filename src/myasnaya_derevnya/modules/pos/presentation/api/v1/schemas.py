@@ -2,12 +2,14 @@ from datetime import datetime
 from decimal import Decimal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from myasnaya_derevnya.modules.pos.application.dto import (
     PosAgentItem,
     PosBatchPostResult,
     PosLocationItem,
+    PosManualSaleItem,
+    PosManualSaleProduct,
     PosMonitoringAgentItem,
     PosMonitoringSnapshot,
     PosMonitoringSourceItem,
@@ -25,7 +27,8 @@ from myasnaya_derevnya.modules.pos.application.dto import (
 
 class PosSourceSchema(BaseModel):
     id: UUID
-    doka_org_id: str
+    kind: str
+    doka_org_id: str | None
     name: str
     org_unit_id: UUID
     org_unit_name: str | None
@@ -37,6 +40,7 @@ class PosSourceSchema(BaseModel):
     def from_dto(cls, item: PosSourceItem) -> PosSourceSchema:
         return cls(
             id=item.id,
+            kind=item.kind,
             doka_org_id=item.doka_org_id,
             name=item.name,
             org_unit_id=item.org_unit_id,
@@ -62,9 +66,18 @@ class PosLocationSchema(BaseModel):
 
 
 class CreatePosSourceSchema(BaseModel):
-    doka_org_id: str = Field(min_length=1, max_length=32)
+    kind: str = Field(default="doka", pattern="^(doka|manual)$")
+    doka_org_id: str | None = Field(default=None, max_length=32)
     name: str = Field(min_length=1, max_length=255)
     org_unit_id: UUID
+
+    @model_validator(mode="after")
+    def validate_doka_org_id(self) -> CreatePosSourceSchema:
+        if self.kind == "doka" and (
+            self.doka_org_id is None or not self.doka_org_id.strip()
+        ):
+            raise ValueError("Для кассы DoKa нужно указать ИД организации DoKa.")
+        return self
 
 
 class UpdatePosSourceSchema(BaseModel):
@@ -186,7 +199,8 @@ class PosMonitoringReceiptsSchema(BaseModel):
 
 class PosMonitoringSourceSchema(BaseModel):
     id: UUID
-    doka_org_id: str
+    kind: str
+    doka_org_id: str | None
     name: str
     org_unit_id: UUID
     org_unit_name: str | None
@@ -198,6 +212,7 @@ class PosMonitoringSourceSchema(BaseModel):
     def from_dto(cls, item: PosMonitoringSourceItem) -> PosMonitoringSourceSchema:
         return cls(
             id=item.id,
+            kind=item.kind,
             doka_org_id=item.doka_org_id,
             name=item.name,
             org_unit_id=item.org_unit_id,
@@ -430,3 +445,74 @@ class PosUnmappedProductSchema(BaseModel):
             receipts_count=item.receipts_count,
             last_seen_at=item.last_seen_at,
         )
+
+
+class PosManualSaleLineSchema(BaseModel):
+    nomenclature_id: UUID
+    nomenclature_name: str | None
+    quantity: Decimal
+    price_kopecks: int
+    amount_kopecks: int
+
+
+class PosManualSaleSchema(BaseModel):
+    id: UUID
+    occurred_at: datetime
+    total_kopecks: int
+    status: str
+    cashier: str | None
+    lines: list[PosManualSaleLineSchema]
+
+    @classmethod
+    def from_dto(cls, item: PosManualSaleItem) -> PosManualSaleSchema:
+        return cls(
+            id=item.id,
+            occurred_at=item.occurred_at,
+            total_kopecks=item.total_kopecks,
+            status=item.status,
+            cashier=item.cashier,
+            lines=[
+                PosManualSaleLineSchema(
+                    nomenclature_id=line.nomenclature_id,
+                    nomenclature_name=line.nomenclature_name,
+                    quantity=line.quantity,
+                    price_kopecks=line.price_kopecks,
+                    amount_kopecks=line.amount_kopecks,
+                )
+                for line in item.lines
+            ],
+        )
+
+
+class PosManualSaleProductSchema(BaseModel):
+    nomenclature_id: UUID
+    name: str
+    sku: str
+    unit: str
+    price_kopecks: int
+    category_name: str | None
+    image_url: str | None
+    description: str | None
+
+    @classmethod
+    def from_dto(cls, item: PosManualSaleProduct) -> PosManualSaleProductSchema:
+        return cls(
+            nomenclature_id=item.nomenclature_id,
+            name=item.name,
+            sku=item.sku,
+            unit=item.unit,
+            price_kopecks=item.price_kopecks,
+            category_name=item.category_name,
+            image_url=item.image_url,
+            description=item.description,
+        )
+
+
+class CreatePosManualSaleLineSchema(BaseModel):
+    nomenclature_id: UUID
+    quantity: Decimal = Field(gt=0)
+
+
+class CreatePosManualSaleSchema(BaseModel):
+    org_unit_id: UUID
+    lines: list[CreatePosManualSaleLineSchema] = Field(min_length=1)

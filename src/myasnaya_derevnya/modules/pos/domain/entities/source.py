@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
 from uuid import UUID, uuid7
 
 from myasnaya_derevnya.modules.pos.domain.errors import EmptyPosTextError
@@ -10,13 +11,24 @@ from myasnaya_derevnya.modules.pos.domain.value_objects.identifiers import (
 from myasnaya_derevnya.utils import get_datetime_utc
 
 
+class PosSourceKind(StrEnum):
+    DOKA = "doka"
+    MANUAL = "manual"
+
+
 class PosSource:
-    """Касса DoKa, привязанная к складской локации."""
+    """Касса продаж, привязанная к складской локации.
+
+    ``doka`` — источник журнала продаж DoKa, для которого выдаётся ключ
+    агенту. ``manual`` — ручная (виртуальная) касса без агента, через неё
+    проводятся продажи из рабочего места кассира.
+    """
 
     def __init__(
         self,
         id: UUID,
-        doka_org_id: str,
+        kind: PosSourceKind,
+        doka_org_id: str | None,
         name: str,
         org_unit_id: UUID,
         is_active: bool,
@@ -24,6 +36,7 @@ class PosSource:
         updated_at: datetime,
     ) -> None:
         self._id = id
+        self._kind = kind
         self._doka_org_id = doka_org_id
         self._name = name
         self._org_unit_id = org_unit_id
@@ -43,7 +56,28 @@ class PosSource:
 
         return cls(
             id=uuid7(),
+            kind=PosSourceKind.DOKA,
             doka_org_id=normalize_doka_org_id(doka_org_id),
+            name=_required_name(name),
+            org_unit_id=org_unit_id,
+            is_active=True,
+            created_at=now,
+            updated_at=now,
+        )
+
+    @classmethod
+    def create_manual(
+        cls,
+        *,
+        name: str = "Ручная касса",
+        org_unit_id: UUID,
+    ) -> PosSource:
+        now = get_datetime_utc()
+
+        return cls(
+            id=uuid7(),
+            kind=PosSourceKind.MANUAL,
+            doka_org_id=None,
             name=_required_name(name),
             org_unit_id=org_unit_id,
             is_active=True,
@@ -56,7 +90,19 @@ class PosSource:
         return self._id
 
     @property
-    def doka_org_id(self) -> str:
+    def kind(self) -> PosSourceKind:
+        return self._kind
+
+    @property
+    def is_manual(self) -> bool:
+        return self._kind is PosSourceKind.MANUAL
+
+    @property
+    def is_doka(self) -> bool:
+        return self._kind is PosSourceKind.DOKA
+
+    @property
+    def doka_org_id(self) -> str | None:
         return self._doka_org_id
 
     @property

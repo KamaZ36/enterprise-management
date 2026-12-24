@@ -93,6 +93,9 @@ from myasnaya_derevnya.modules.inventory.application.interactors.receipts.update
 from myasnaya_derevnya.modules.inventory.application.interactors.sales.post_sale import (
     PostSaleInteractor,
 )
+from myasnaya_derevnya.modules.inventory.application.interactors.sales.reverse_sale import (
+    ReverseSaleInteractor,
+)
 from myasnaya_derevnya.modules.inventory.application.interactors.shipments.create import (
     CreateShipmentInteractor,
 )
@@ -462,6 +465,7 @@ class InventoryDepProvider(Provider):
         UnpostProductionInteractor, scope=Scope.REQUEST
     )
     post_sale_interactor = provide(PostSaleInteractor, scope=Scope.REQUEST)
+    reverse_sale_interactor = provide(ReverseSaleInteractor, scope=Scope.REQUEST)
     create_write_off_interactor = provide(CreateWriteOffInteractor, scope=Scope.REQUEST)
     delete_write_off_interactor = provide(
         DeleteWriteOffInteractor, scope=Scope.REQUEST
@@ -576,6 +580,7 @@ class InventoryDepProvider(Provider):
         post_production_interactor: PostProductionInteractor,
         unpost_production_interactor: UnpostProductionInteractor,
         post_sale_interactor: PostSaleInteractor,
+        reverse_sale_interactor: ReverseSaleInteractor,
         balance_repository: StockBalanceRepository,
         movement_repository: StockMovementRepository,
         posting_repository: StockPostingRepository,
@@ -589,6 +594,7 @@ class InventoryDepProvider(Provider):
             post_production_interactor=post_production_interactor,
             unpost_production_interactor=unpost_production_interactor,
             post_sale_interactor=post_sale_interactor,
+            reverse_sale_interactor=reverse_sale_interactor,
             balance_repository=balance_repository,
             movement_repository=movement_repository,
             posting_repository=posting_repository,

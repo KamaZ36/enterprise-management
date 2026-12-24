@@ -8,10 +8,15 @@ from myasnaya_derevnya.core.identity_provider import IdentityProvider
 from myasnaya_derevnya.modules.business.presentation.business_api import BusinessAPI
 from myasnaya_derevnya.modules.pos.application.dto import PosSourceItem
 from myasnaya_derevnya.modules.pos.application.errors import (
+    ManualPosSourceAlreadyExistsError,
+    PosDokaOrgIdRequiredError,
     PosLocationNotFoundError,
     PosSourceAlreadyExistsError,
 )
-from myasnaya_derevnya.modules.pos.domain.entities.source import PosSource
+from myasnaya_derevnya.modules.pos.domain.entities.source import (
+    PosSource,
+    PosSourceKind,
+)
 from myasnaya_derevnya.modules.pos.domain.permissions import POS_SOURCE_MANAGE
 from myasnaya_derevnya.modules.pos.infrastructure.repositories.source.base import (
     PosSourceRepository,
@@ -23,9 +28,10 @@ logger = logging.getLogger(__name__)
 
 @dataclass(frozen=True, slots=True)
 class CreatePosSourceCommand:
-    doka_org_id: str
+    doka_org_id: str | None
     name: str
     org_unit_id: UUID
+    kind: str = PosSourceKind.DOKA.value
 
 
 class CreatePosSourceInteractor:
@@ -58,25 +64,40 @@ class CreatePosSourceInteractor:
         if location is None:
             raise PosLocationNotFoundError(command.org_unit_id)
 
-        source = PosSource.create(
-            doka_org_id=command.doka_org_id,
-            name=command.name,
-            org_unit_id=command.org_unit_id,
-        )
-
-        existing = await self._source_repository.get_by_doka_org_id(
-            source.doka_org_id
-        )
-        if existing is not None:
-            raise PosSourceAlreadyExistsError(source.doka_org_id)
+        if command.kind == PosSourceKind.MANUAL.value:
+            existing_manual = (
+                await self._source_repository.get_manual_by_org_unit(
+                    command.org_unit_id
+                )
+            )
+            if existing_manual is not None:
+                raise ManualPosSourceAlreadyExistsError(command.org_unit_id)
+            source = PosSource.create_manual(
+                name=command.name,
+                org_unit_id=command.org_unit_id,
+            )
+        else:
+            if not command.doka_org_id:
+                raise PosDokaOrgIdRequiredError()
+            source = PosSource.create(
+                doka_org_id=command.doka_org_id,
+                name=command.name,
+                org_unit_id=command.org_unit_id,
+            )
+            existing = await self._source_repository.get_by_doka_org_id(
+                source.doka_org_id or ""
+            )
+            if existing is not None:
+                raise PosSourceAlreadyExistsError(source.doka_org_id or "")
 
         await self._source_repository.add(source)
         await self._transaction_manager.commit()
 
         logger.info(
-            "Источник продаж DoKa добавлен",
+            "Источник продаж добавлен",
             extra={
                 "source_id": str(source.id),
+                "kind": source.kind.value,
                 "doka_org_id": source.doka_org_id,
                 "org_unit_id": str(source.org_unit_id),
             },
@@ -84,6 +105,7 @@ class CreatePosSourceInteractor:
 
         return PosSourceItem(
             id=source.id,
+            kind=source.kind.value,
             doka_org_id=source.doka_org_id,
             name=source.name,
             org_unit_id=source.org_unit_id,

@@ -1,10 +1,11 @@
 <template>
   <div class="page">
-    <h1 class="page__title">Кассы DoKa</h1>
+    <h1 class="page__title">Кассы продаж</h1>
     <p class="page__subtitle">
-      Каждая касса DoKa привязана к складской локации, на которую списываются
-      продажи. Агент на кассе ходит на сервер по ключу — ключ показывается один
-      раз при выдаче.
+      Кассы DoKa привязаны к складской локации, на которую списываются продажи;
+      агент ходит на сервер по ключу, который показывается один раз при выдаче.
+      Ручная касса — виртуальная точка продаж без агента: её продажи вносят с
+      рабочего места кассира.
     </p>
 
     <ViewOnlyNotice view="pos.source_read" edit="pos.source_manage" />
@@ -38,8 +39,8 @@
     </div>
 
     <el-card shadow="never">
-      <el-table :data="sources" v-loading="pending" empty-text="Касс DoKa пока нет">
-        <el-table-column label="Название" min-width="200">
+      <el-table :data="sources" v-loading="pending" empty-text="Касс пока нет">
+        <el-table-column label="Название" min-width="220">
           <template #default="{ row }">
             <span>{{ (row as PosSource).name }}</span>
             <el-tag
@@ -54,9 +55,24 @@
           </template>
         </el-table-column>
 
+        <el-table-column label="Тип" width="160">
+          <template #default="{ row }">
+            <el-tag
+              :type="(row as PosSource).kind === 'manual' ? 'success' : 'primary'"
+              effect="light"
+              size="small"
+            >
+              {{ (row as PosSource).kind === "manual" ? "Ручная" : "DoKa" }}
+            </el-tag>
+          </template>
+        </el-table-column>
+
         <el-table-column label="ИД организации DoKa" min-width="180">
           <template #default="{ row }">
-            <span class="mono">{{ (row as PosSource).doka_org_id }}</span>
+            <span v-if="(row as PosSource).doka_org_id" class="mono">
+              {{ (row as PosSource).doka_org_id }}
+            </span>
+            <span v-else class="muted">—</span>
           </template>
         </el-table-column>
 
@@ -77,7 +93,12 @@
 
         <el-table-column label="" width="230" align="right">
           <template #default="{ row }">
-            <el-button text size="small" @click="openAgents(row as PosSource)">
+            <el-button
+              v-if="(row as PosSource).kind === 'doka'"
+              text
+              size="small"
+              @click="openAgents(row as PosSource)"
+            >
               Агенты
             </el-button>
             <el-button
@@ -95,7 +116,7 @@
 
     <el-dialog
       v-model="formOpen"
-      :title="editingId ? 'Изменить кассу DoKa' : 'Новая касса DoKa'"
+      :title="dialogTitle"
       width="620"
     >
       <el-alert
@@ -108,7 +129,18 @@
       />
 
       <el-form label-position="top" @submit.prevent>
-        <el-form-item label="ИД организации в DoKa">
+        <el-form-item v-if="!editingId" label="Тип кассы">
+          <el-radio-group v-model="form.kind" @change="onKindChange">
+            <el-radio-button value="doka">DoKa (агент)</el-radio-button>
+            <el-radio-button value="manual">Ручная (без агента)</el-radio-button>
+          </el-radio-group>
+          <div class="hint">
+            Ручная касса продаёт по ценам привязанного к точке прайс-листа и
+            списывает товар со склада. Агент и ключ для неё не нужны.
+          </div>
+        </el-form-item>
+
+        <el-form-item v-if="form.kind === 'doka'" label="ИД организации в DoKa">
           <el-input
             v-model="form.doka_org_id"
             :disabled="Boolean(editingId)"
@@ -120,7 +152,10 @@
         </el-form-item>
 
         <el-form-item label="Название">
-          <el-input v-model="form.name" placeholder="Кафе ЗЁРНЫШКО" />
+          <el-input
+            v-model="form.name"
+            :placeholder="form.kind === 'manual' ? 'Ручная касса' : 'Кафе ЗЁРНЫШКО'"
+          />
         </el-form-item>
 
         <el-form-item label="Складская локация">
@@ -153,7 +188,7 @@
         <el-button
           type="primary"
           :loading="saving"
-          :disabled="!form.doka_org_id.trim() || !form.name.trim() || !form.org_unit_id"
+          :disabled="!canSaveForm"
           @click="saveSource"
         >
           {{ editingId ? "Сохранить" : "Создать" }}
@@ -379,6 +414,7 @@ const formOpen = ref(false);
 const formError = ref("");
 const editingId = ref<string | null>(null);
 const form = reactive({
+  kind: "doka" as "doka" | "manual",
   doka_org_id: "",
   name: "",
   org_unit_id: "",
@@ -473,11 +509,31 @@ async function loadLocations(): Promise<void> {
   locations.value = response.ok && data ? data : [];
 }
 
+const dialogTitle = computed(() => {
+  if (editingId.value) {
+    return form.kind === "manual" ? "Изменить ручную кассу" : "Изменить кассу DoKa";
+  }
+  return form.kind === "manual" ? "Новая ручная касса" : "Новая касса DoKa";
+});
+
+const canSaveForm = computed(() => {
+  const hasKindFields =
+    form.kind === "manual" || Boolean(form.doka_org_id.trim());
+  return hasKindFields && Boolean(form.name.trim()) && Boolean(form.org_unit_id);
+});
+
 function resetForm(): void {
+  form.kind = "doka";
   form.doka_org_id = "";
   form.name = "";
   form.org_unit_id = "";
   form.is_active = true;
+}
+
+function onKindChange(): void {
+  if (form.kind === "manual" && !form.name.trim()) {
+    form.name = "Ручная касса";
+  }
 }
 
 function openCreate(): void {
@@ -493,7 +549,8 @@ function openEdit(source: PosSource): void {
   editingId.value = source.id;
   formError.value = "";
   notice.value = "";
-  form.doka_org_id = source.doka_org_id;
+  form.kind = source.kind === "manual" ? "manual" : "doka";
+  form.doka_org_id = source.doka_org_id ?? "";
   form.name = source.name;
   form.org_unit_id = source.org_unit_id;
   form.is_active = source.is_active;
@@ -529,7 +586,9 @@ async function saveSource(): Promise<void> {
     } else {
       const { response, error: failure } = await api.POST("/api/pos/sources", {
         body: {
-          doka_org_id: form.doka_org_id.trim(),
+          kind: form.kind,
+          doka_org_id:
+            form.kind === "doka" ? form.doka_org_id.trim() : null,
           name: form.name.trim(),
           org_unit_id: form.org_unit_id,
         },
@@ -541,7 +600,10 @@ async function saveSource(): Promise<void> {
         );
       }
 
-      notice.value = "Касса добавлена. Теперь выдайте ключ агенту.";
+      notice.value =
+        form.kind === "manual"
+          ? "Ручная касса добавлена. Продажи вносите на странице «Ручная касса»."
+          : "Касса DoKa добавлена. Теперь выдайте ключ агенту.";
     }
 
     formOpen.value = false;

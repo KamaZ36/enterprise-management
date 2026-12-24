@@ -14,6 +14,9 @@ class PosReceiptRepository(ABC):
     async def get_by_id(self, receipt_id: UUID) -> PosReceipt | None:
         raise NotImplementedError
 
+    async def get_by_id_for_update(self, receipt_id: UUID) -> PosReceipt | None:
+        return await self.get_by_id(receipt_id)
+
     @abstractmethod
     async def get_by_source_guid(
         self, source_id: UUID, external_guid: str

@@ -289,9 +289,10 @@ async function loadSources(): Promise<void> {
       );
     }
 
-    sources.value = data;
-    if (!sourceId.value && data.length) {
-      sourceId.value = data[0]!.id;
+    const dokaSources = data.filter((source) => source.kind === "doka");
+    sources.value = dokaSources;
+    if (!sourceId.value && dokaSources.length) {
+      sourceId.value = dokaSources[0]!.id;
     }
   } catch (cause) {
     error.value = cause instanceof Error ? cause.message : "Ошибка загрузки";

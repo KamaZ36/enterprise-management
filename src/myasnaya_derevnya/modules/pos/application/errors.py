@@ -37,6 +37,19 @@ class PosSourceAlreadyExistsError(ConflictError):
 
 
 @dataclass(slots=True, eq=False)
+class ManualPosSourceAlreadyExistsError(ConflictError):
+    org_unit_id: UUID
+
+    def __str__(self) -> str:
+        return f"Ручная касса для точки {self.org_unit_id} уже создана."
+
+
+class PosDokaOrgIdRequiredError(ValidationError):
+    def __str__(self) -> str:
+        return "Для кассы DoKa нужно указать ИД организации DoKa."
+
+
+@dataclass(slots=True, eq=False)
 class PosAgentNotFoundError(NotFoundError):
     agent_id: UUID
 
@@ -116,3 +129,72 @@ class AgentSourceMismatchError(ForbiddenError):
             f"Ключ агента выдан другому источнику DoKa, "
             f"а запрос прислан от {self.doka_org_id}."
         )
+
+
+class PosSourceNotDokaError(ValidationError):
+    def __str__(self) -> str:
+        return "Ручная касса не поддерживает агентов и ключи DoKa."
+
+
+class ManualSaleSourceInactiveError(ForbiddenError):
+    def __str__(self) -> str:
+        return "Ручная касса отключена."
+
+
+class ManualSaleSourceUnavailableError(ConflictError):
+    def __str__(self) -> str:
+        return (
+            "Не удалось подготовить ручную кассу для точки. "
+            "Повторите попытку."
+        )
+
+
+class ManualSaleNoLinesError(ValidationError):
+    def __str__(self) -> str:
+        return "В продаже нет ни одной позиции."
+
+
+@dataclass(slots=True, eq=False)
+class ManualSaleItemNotSellableError(ValidationError):
+    nomenclature_id: UUID
+
+    def __str__(self) -> str:
+        return (
+            f"Номенклатура {self.nomenclature_id} недоступна к продаже в точке "
+            "(нет цены в прайс-листе или товар в стоп-листе)."
+        )
+
+
+@dataclass(slots=True, eq=False)
+class DuplicateManualSaleItemError(ValidationError):
+    nomenclature_id: UUID
+
+    def __str__(self) -> str:
+        return f"Номенклатура {self.nomenclature_id} указана в продаже несколько раз."
+
+
+@dataclass(slots=True, eq=False)
+class ManualSaleInsufficientStockError(ValidationError):
+    message: str
+
+    def __str__(self) -> str:
+        return f"Недостаточно остатка для продажи: {self.message}"
+
+
+@dataclass(slots=True, eq=False)
+class PosReceiptNotCancellableError(ValidationError):
+    receipt_id: UUID
+    status: str
+
+    def __str__(self) -> str:
+        return (
+            f"Продажу {self.receipt_id} нельзя отменить: статус «{self.status}»."
+        )
+
+
+@dataclass(slots=True, eq=False)
+class PosManualSaleNotFoundError(NotFoundError):
+    receipt_id: UUID
+
+    def __str__(self) -> str:
+        return f"Продажа ручной кассы {self.receipt_id} не найдена."

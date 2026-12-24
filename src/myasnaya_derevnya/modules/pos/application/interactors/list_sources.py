@@ -50,6 +50,7 @@ class ListPosSourcesInteractor:
         return [
             PosSourceItem(
                 id=source.id,
+                kind=source.kind.value,
                 doka_org_id=source.doka_org_id,
                 name=source.name,
                 org_unit_id=source.org_unit_id,

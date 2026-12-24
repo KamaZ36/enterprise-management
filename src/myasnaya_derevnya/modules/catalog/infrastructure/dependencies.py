@@ -217,10 +217,12 @@ class CatalogDepProvider(Provider):
         self,
         nomenclature_repository: NomenclatureRepository,
         get_point_prices_interactor: GetPointPricesInteractor,
+        get_point_assortment_interactor: GetPointAssortmentInteractor,
     ) -> CatalogAPI:
         return CatalogAPI(
             get_point_prices_interactor=get_point_prices_interactor,
             nomenclature_repository=nomenclature_repository,
+            get_point_assortment_interactor=get_point_assortment_interactor,
         )
 
 

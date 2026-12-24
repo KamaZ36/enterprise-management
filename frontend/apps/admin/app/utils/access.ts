@@ -38,6 +38,8 @@ export const CAN = {
   productionOrdersOpen: ["production.order.read"],
   productionOrderCreate: ["production.order.manage"],
   reportsOpen: ["report.read"],
+  posCashierOpen: ["pos.manual_sale_read"],
+  posCashierSell: ["pos.manual_sale_manage"],
   posSourcesOpen: ["pos.source_read"],
   posSourceManage: ["pos.source_manage"],
   posReceiptsOpen: ["pos.receipt_read"],
@@ -56,7 +58,7 @@ export const SECTIONS = [
   { module: "staff", title: "Персонал", icon: "User" },
   { module: "orders", title: "Заказы", icon: "Document" },
   { module: "customers", title: "Клиенты", icon: "User" },
-  { module: "pos", title: "Продажи DoKa", icon: "Money" },
+  { module: "pos", title: "Продажи", icon: "Money" },
 ] as const;
 
 export type Section = (typeof SECTIONS)[number];

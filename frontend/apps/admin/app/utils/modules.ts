@@ -224,9 +224,15 @@ export const MODULES: ModuleDefinition[
   },
   {
     code: "pos",
-    title: "Продажи DoKa",
+    title: "Продажи",
     icon: "Money",
     tabs: [
+      {
+        path: "/pos/cashier",
+        title: "Ручная касса",
+        icon: "Money",
+        permissions: CAN.posCashierOpen,
+      },
       {
         path: "/pos/monitoring",
         title: "Мониторинг",
@@ -235,13 +241,13 @@ export const MODULES: ModuleDefinition[
       },
       {
         path: "/pos/receipts",
-        title: "Чеки",
+        title: "Чеки DoKa",
         icon: "Document",
         permissions: CAN.posReceiptsOpen,
       },
       {
         path: "/pos/sources",
-        title: "Кассы",
+        title: "Кассы продаж",
         icon: "Money",
         permissions: CAN.posSourcesOpen,
       },

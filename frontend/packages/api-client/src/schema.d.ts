@@ -2240,6 +2240,90 @@ export interface paths {
         patch: operations["set_agent_active_api_pos_agents__agent_id__active_patch"];
         trace?: never;
     };
+    "/api/pos/manual-sales/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Manual Sale Locations
+         * @description Точки, где разрешена ручная касса
+         */
+        get: operations["list_manual_sale_locations_api_pos_manual_sales_locations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pos/manual-sales/assortment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Manual Sale Assortment
+         * @description Доступный к продаже ассортимент точки с ценами
+         */
+        get: operations["list_manual_sale_assortment_api_pos_manual_sales_assortment_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pos/manual-sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Manual Sales
+         * @description Последние продажи ручной кассы
+         */
+        get: operations["list_manual_sales_api_pos_manual_sales_get"];
+        put?: never;
+        /**
+         * Create Manual Sale
+         * @description Провести продажу ручной кассы
+         */
+        post: operations["create_manual_sale_api_pos_manual_sales_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pos/manual-sales/{receipt_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Manual Sale
+         * @description Отменить продажу ручной кассы и вернуть товар на склад
+         */
+        post: operations["cancel_manual_sale_api_pos_manual_sales__receipt_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/pos/receipts": {
         parameters: {
             query?: never;
@@ -3152,10 +3236,35 @@ export interface components {
             /** Phone Number */
             phone_number: string | null;
         };
+        /** CreatePosManualSaleLineSchema */
+        CreatePosManualSaleLineSchema: {
+            /**
+             * Nomenclature Id
+             * Format: uuid
+             */
+            nomenclature_id: string;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /** CreatePosManualSaleSchema */
+        CreatePosManualSaleSchema: {
+            /**
+             * Org Unit Id
+             * Format: uuid
+             */
+            org_unit_id: string;
+            /** Lines */
+            lines: components["schemas"]["CreatePosManualSaleLineSchema"][];
+        };
         /** CreatePosSourceSchema */
         CreatePosSourceSchema: {
+            /**
+             * Kind
+             * @default doka
+             */
+            kind: string;
             /** Doka Org Id */
-            doka_org_id: string;
+            doka_org_id?: string | null;
             /** Name */
             name: string;
             /**
@@ -4663,6 +4772,65 @@ export interface components {
             /** Is Active */
             is_active: boolean;
         };
+        /** PosManualSaleLineSchema */
+        PosManualSaleLineSchema: {
+            /**
+             * Nomenclature Id
+             * Format: uuid
+             */
+            nomenclature_id: string;
+            /** Nomenclature Name */
+            nomenclature_name: string | null;
+            /** Quantity */
+            quantity: string;
+            /** Price Kopecks */
+            price_kopecks: number;
+            /** Amount Kopecks */
+            amount_kopecks: number;
+        };
+        /** PosManualSaleProductSchema */
+        PosManualSaleProductSchema: {
+            /**
+             * Nomenclature Id
+             * Format: uuid
+             */
+            nomenclature_id: string;
+            /** Name */
+            name: string;
+            /** Sku */
+            sku: string;
+            /** Unit */
+            unit: string;
+            /** Price Kopecks */
+            price_kopecks: number;
+            /** Category Name */
+            category_name: string | null;
+            /** Image Url */
+            image_url: string | null;
+            /** Description */
+            description: string | null;
+        };
+        /** PosManualSaleSchema */
+        PosManualSaleSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Total Kopecks */
+            total_kopecks: number;
+            /** Status */
+            status: string;
+            /** Cashier */
+            cashier: string | null;
+            /** Lines */
+            lines: components["schemas"]["PosManualSaleLineSchema"][];
+        };
         /** PosMonitoringAgentSchema */
         PosMonitoringAgentSchema: {
             /**
@@ -4736,8 +4904,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Kind */
+            kind: string;
             /** Doka Org Id */
-            doka_org_id: string;
+            doka_org_id: string | null;
             /** Name */
             name: string;
             /**
@@ -4971,8 +5141,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Kind */
+            kind: string;
             /** Doka Org Id */
-            doka_org_id: string;
+            doka_org_id: string | null;
             /** Name */
             name: string;
             /**
@@ -10939,6 +11111,154 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PosAgentSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_manual_sale_locations_api_pos_manual_sales_locations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosLocationSchema"][];
+                };
+            };
+        };
+    };
+    list_manual_sale_assortment_api_pos_manual_sales_assortment_get: {
+        parameters: {
+            query: {
+                org_unit_id: string;
+                search?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosManualSaleProductSchema"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_manual_sales_api_pos_manual_sales_get: {
+        parameters: {
+            query: {
+                org_unit_id: string;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosManualSaleSchema"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_manual_sale_api_pos_manual_sales_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreatePosManualSaleSchema"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosManualSaleSchema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_manual_sale_api_pos_manual_sales__receipt_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                receipt_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PosManualSaleSchema"];
                 };
             };
             /** @description Validation Error */

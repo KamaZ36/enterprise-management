@@ -31,6 +31,10 @@ from myasnaya_derevnya.modules.inventory.application.interactors.sales.post_sale
     PostSaleInteractor,
     SaleLineCommand,
 )
+from myasnaya_derevnya.modules.inventory.application.interactors.sales.reverse_sale import (
+    ReverseSaleCommand,
+    ReverseSaleInteractor,
+)
 from myasnaya_derevnya.modules.inventory.domain.errors import (
     StockLotNotFoundByIdError,
 )
@@ -131,6 +135,7 @@ class InventoryAPI:
         post_production_interactor: PostProductionInteractor,
         unpost_production_interactor: UnpostProductionInteractor,
         post_sale_interactor: PostSaleInteractor,
+        reverse_sale_interactor: ReverseSaleInteractor,
         balance_repository: StockBalanceRepository,
         movement_repository: StockMovementRepository,
         posting_repository: StockPostingRepository,
@@ -143,6 +148,7 @@ class InventoryAPI:
         self._post_production_interactor = post_production_interactor
         self._unpost_production_interactor = unpost_production_interactor
         self._post_sale_interactor = post_sale_interactor
+        self._reverse_sale_interactor = reverse_sale_interactor
         self._balance_repository = balance_repository
         self._movement_repository = movement_repository
         self._posting_repository = posting_repository
@@ -413,3 +419,19 @@ class InventoryAPI:
         )
 
         return posted.line_costs_kopecks
+
+    async def reverse_sale(
+        self,
+        *,
+        document_id: UUID,
+        occurred_at: datetime,
+        posted_by: UUID | None = None,
+    ) -> None:
+        """Отменяет продажу: возвращает позиции на склад точными партиями."""
+        await self._reverse_sale_interactor(
+            ReverseSaleCommand(
+                document_id=document_id,
+                occurred_at=occurred_at,
+                posted_by=posted_by,
+            )
+        )

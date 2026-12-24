@@ -3,6 +3,7 @@ from datetime import datetime
 from uuid import UUID
 
 from myasnaya_derevnya.modules.pos.application.dto import (
+    PosManualSaleItem,
     PosReceiptDetail,
     PosReceiptListItem,
     PosSourceReceiptStats,
@@ -32,4 +33,10 @@ class PosReceiptReader(ABC):
     async def stats_by_source(
         self, source_ids: frozenset[UUID]
     ) -> dict[UUID, PosSourceReceiptStats]:
+        raise NotImplementedError
+
+    @abstractmethod
+    async def list_manual_sales(
+        self, org_unit_id: UUID, *, limit: int = 20
+    ) -> list[PosManualSaleItem]:
         raise NotImplementedError

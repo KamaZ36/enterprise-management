@@ -2,7 +2,12 @@ from collections.abc import Iterable
 from uuid import UUID
 
 from myasnaya_derevnya.modules.catalog.application.dto import (
+    AssortmentItem,
     NomenclatureStockSettings,
+)
+from myasnaya_derevnya.modules.catalog.application.interactors.get_point_assortment import (
+    GetPointAssortmentInteractor,
+    GetPointAssortmentQuery,
 )
 from myasnaya_derevnya.modules.catalog.application.interactors.get_point_prices import (
     GetPointPricesInteractor,
@@ -22,9 +27,11 @@ class CatalogAPI:
         self,
         get_point_prices_interactor: GetPointPricesInteractor,
         nomenclature_repository: NomenclatureRepository,
+        get_point_assortment_interactor: GetPointAssortmentInteractor | None = None,
     ) -> None:
         self._get_point_prices_interactor = get_point_prices_interactor
         self._nomenclature_repository = nomenclature_repository
+        self._get_point_assortment_interactor = get_point_assortment_interactor
 
     async def nomenclature_names(
         self, nomenclature_ids: Iterable[UUID]
@@ -66,4 +73,14 @@ class CatalogAPI:
             GetPointPricesQuery(
                 org_unit_id=org_unit_id, nomenclature_ids=nomenclature_ids
             )
+        )
+
+    async def assortment_for_point(self, org_unit_id: UUID) -> list[AssortmentItem]:
+        """Доступный к продаже ассортимент точки с ценами и без стоп-листа."""
+
+        if self._get_point_assortment_interactor is None:
+            return []
+
+        return await self._get_point_assortment_interactor(
+            GetPointAssortmentQuery(org_unit_id=org_unit_id)
         )

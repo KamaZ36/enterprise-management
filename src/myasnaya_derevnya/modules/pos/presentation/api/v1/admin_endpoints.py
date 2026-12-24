@@ -5,6 +5,15 @@ from uuid import UUID
 from fastapi import APIRouter, Query, Request
 
 from myasnaya_derevnya.core.dependencies import container
+from myasnaya_derevnya.modules.pos.application.interactors.cancel_manual_sale import (
+    CancelPosManualSaleCommand,
+    CancelPosManualSaleInteractor,
+)
+from myasnaya_derevnya.modules.pos.application.interactors.create_manual_sale import (
+    CreatePosManualSaleCommand,
+    CreatePosManualSaleInteractor,
+    ManualSaleLineCommand,
+)
 from myasnaya_derevnya.modules.pos.application.interactors.create_source import (
     CreatePosSourceCommand,
     CreatePosSourceInteractor,
@@ -31,6 +40,17 @@ from myasnaya_derevnya.modules.pos.application.interactors.list_agents import (
 )
 from myasnaya_derevnya.modules.pos.application.interactors.list_locations import (
     ListPosLocationsInteractor,
+)
+from myasnaya_derevnya.modules.pos.application.interactors.list_manual_sale_assortment import (
+    ListPosManualSaleAssortmentInteractor,
+    ListPosManualSaleAssortmentQuery,
+)
+from myasnaya_derevnya.modules.pos.application.interactors.list_manual_sale_locations import (
+    ListPosManualSaleLocationsInteractor,
+)
+from myasnaya_derevnya.modules.pos.application.interactors.list_manual_sales import (
+    ListPosManualSalesInteractor,
+    ListPosManualSalesQuery,
 )
 from myasnaya_derevnya.modules.pos.application.interactors.list_product_mappings import (
     ListPosProductMappingsInteractor,
@@ -73,12 +93,15 @@ from myasnaya_derevnya.modules.pos.application.interactors.upsert_product_mappin
     UpsertPosProductMappingInteractor,
 )
 from myasnaya_derevnya.modules.pos.presentation.api.v1.schemas import (
+    CreatePosManualSaleSchema,
     CreatePosSourceSchema,
     IssuePosAgentKeySchema,
     PosAgentKeySchema,
     PosAgentSchema,
     PosBatchPostResultSchema,
     PosLocationSchema,
+    PosManualSaleProductSchema,
+    PosManualSaleSchema,
     PosMonitoringSchema,
     PosPostResultSchema,
     PosProductMappingSchema,
@@ -143,6 +166,7 @@ async def create_source(
     request: Request, data: CreatePosSourceSchema
 ) -> PosSourceSchema:
     command = CreatePosSourceCommand(
+        kind=data.kind,
         doka_org_id=data.doka_org_id,
         name=data.name,
         org_unit_id=data.org_unit_id,
@@ -254,6 +278,104 @@ async def set_agent_active(
         item = await interactor(command)
 
     return PosAgentSchema.from_dto(item)
+
+
+@router.get(
+    "/manual-sales/locations",
+    response_model=list[PosLocationSchema],
+    description="Точки, где разрешена ручная касса",
+)
+async def list_manual_sale_locations(
+    request: Request,
+) -> list[PosLocationSchema]:
+    async with container(context={Request: request}) as context:
+        interactor = await context.get(ListPosManualSaleLocationsInteractor)
+        items = await interactor()
+
+    return [PosLocationSchema.from_dto(item) for item in items]
+
+
+@router.get(
+    "/manual-sales/assortment",
+    response_model=list[PosManualSaleProductSchema],
+    description="Доступный к продаже ассортимент точки с ценами",
+)
+async def list_manual_sale_assortment(
+    request: Request,
+    org_unit_id: Annotated[UUID, Query()],
+    search: Annotated[str | None, Query(max_length=128)] = None,
+) -> list[PosManualSaleProductSchema]:
+    query = ListPosManualSaleAssortmentQuery(
+        org_unit_id=org_unit_id, search=search
+    )
+
+    async with container(context={Request: request}) as context:
+        interactor = await context.get(ListPosManualSaleAssortmentInteractor)
+        items = await interactor(query)
+
+    return [PosManualSaleProductSchema.from_dto(item) for item in items]
+
+
+@router.get(
+    "/manual-sales",
+    response_model=list[PosManualSaleSchema],
+    description="Последние продажи ручной кассы",
+)
+async def list_manual_sales(
+    request: Request,
+    org_unit_id: Annotated[UUID, Query()],
+    limit: Annotated[int, Query(ge=1, le=100)] = 20,
+) -> list[PosManualSaleSchema]:
+    query = ListPosManualSalesQuery(org_unit_id=org_unit_id, limit=limit)
+
+    async with container(context={Request: request}) as context:
+        interactor = await context.get(ListPosManualSalesInteractor)
+        items = await interactor(query)
+
+    return [PosManualSaleSchema.from_dto(item) for item in items]
+
+
+@router.post(
+    "/manual-sales",
+    response_model=PosManualSaleSchema,
+    description="Провести продажу ручной кассы",
+)
+async def create_manual_sale(
+    request: Request, data: CreatePosManualSaleSchema
+) -> PosManualSaleSchema:
+    command = CreatePosManualSaleCommand(
+        org_unit_id=data.org_unit_id,
+        lines=tuple(
+            ManualSaleLineCommand(
+                nomenclature_id=line.nomenclature_id,
+                quantity=line.quantity,
+            )
+            for line in data.lines
+        ),
+    )
+
+    async with container(context={Request: request}) as context:
+        interactor = await context.get(CreatePosManualSaleInteractor)
+        item = await interactor(command)
+
+    return PosManualSaleSchema.from_dto(item)
+
+
+@router.post(
+    "/manual-sales/{receipt_id}/cancel",
+    response_model=PosManualSaleSchema,
+    description="Отменить продажу ручной кассы и вернуть товар на склад",
+)
+async def cancel_manual_sale(
+    request: Request, receipt_id: UUID
+) -> PosManualSaleSchema:
+    command = CancelPosManualSaleCommand(receipt_id=receipt_id)
+
+    async with container(context={Request: request}) as context:
+        interactor = await context.get(CancelPosManualSaleInteractor)
+        item = await interactor(command)
+
+    return PosManualSaleSchema.from_dto(item)
 
 
 @router.get(

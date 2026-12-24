@@ -65,8 +65,10 @@ class PosAgentAuthenticator:
         source = await self._source_repository.get_by_id(agent.source_id)
         if source is None:
             raise PosSourceNotFoundError(agent.source_id)
+        if not source.is_doka:
+            raise InvalidAgentCredentialsError()
         if not source.is_active:
-            raise PosSourceInactiveError(source.doka_org_id)
+            raise PosSourceInactiveError(source.doka_org_id or "")
 
         return AuthenticatedAgent(agent=agent, source=source)
 

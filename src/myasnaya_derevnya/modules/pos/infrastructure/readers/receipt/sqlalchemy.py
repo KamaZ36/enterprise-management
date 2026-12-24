@@ -6,6 +6,8 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from myasnaya_derevnya.modules.pos.application.dto import (
+    PosManualSaleItem,
+    PosManualSaleLineItem,
     PosReceiptDetail,
     PosReceiptLineItem,
     PosReceiptListItem,
@@ -55,7 +57,7 @@ class SQLAlchemyPosReceiptReader(PosReceiptReader):
                 POS_SOURCES_TABLE,
                 POS_SOURCES_TABLE.c.id == POS_RECEIPTS_TABLE.c.source_id,
             )
-            .where(*conditions)
+            .where(*conditions, POS_SOURCES_TABLE.c.kind == "doka")
             .order_by(
                 POS_RECEIPTS_TABLE.c.occurred_at.desc(),
                 POS_RECEIPTS_TABLE.c.created_at.desc(),
@@ -69,7 +71,11 @@ class SQLAlchemyPosReceiptReader(PosReceiptReader):
         total = await self._session.scalar(
             select(func.count())
             .select_from(POS_RECEIPTS_TABLE)
-            .where(*conditions)
+            .join(
+                POS_SOURCES_TABLE,
+                POS_SOURCES_TABLE.c.id == POS_RECEIPTS_TABLE.c.source_id,
+            )
+            .where(*conditions, POS_SOURCES_TABLE.c.kind == "doka")
         )
 
         return [self._to_list_item(row) for row in rows], int(total or 0)
@@ -88,7 +94,10 @@ class SQLAlchemyPosReceiptReader(PosReceiptReader):
                         POS_SOURCES_TABLE,
                         POS_SOURCES_TABLE.c.id == POS_RECEIPTS_TABLE.c.source_id,
                     )
-                    .where(POS_RECEIPTS_TABLE.c.id == receipt_id)
+                    .where(
+                        POS_RECEIPTS_TABLE.c.id == receipt_id,
+                        POS_SOURCES_TABLE.c.kind == "doka",
+                    )
                 )
             )
             .mappings()
@@ -179,6 +188,81 @@ class SQLAlchemyPosReceiptReader(PosReceiptReader):
             source_id: PosSourceReceiptStats(source_id=source_id, **data)
             for source_id, data in accumulated.items()
         }
+
+    async def list_manual_sales(
+        self, org_unit_id: UUID, *, limit: int = 20
+    ) -> list[PosManualSaleItem]:
+        rows = (
+            (
+                await self._session.execute(
+                    select(
+                        POS_RECEIPTS_TABLE.c.id,
+                        POS_RECEIPTS_TABLE.c.occurred_at,
+                        POS_RECEIPTS_TABLE.c.total_kopecks,
+                        POS_RECEIPTS_TABLE.c.status,
+                        POS_RECEIPTS_TABLE.c.cashier,
+                    )
+                    .join(
+                        POS_SOURCES_TABLE,
+                        POS_SOURCES_TABLE.c.id == POS_RECEIPTS_TABLE.c.source_id,
+                    )
+                    .where(
+                        POS_SOURCES_TABLE.c.kind == "manual",
+                        POS_RECEIPTS_TABLE.c.org_unit_id == org_unit_id,
+                    )
+                    .order_by(
+                        POS_RECEIPTS_TABLE.c.occurred_at.desc(),
+                        POS_RECEIPTS_TABLE.c.created_at.desc(),
+                    )
+                    .limit(limit)
+                )
+            )
+            .mappings()
+            .all()
+        )
+        if not rows:
+            return []
+
+        receipt_ids = [row["id"] for row in rows]
+        line_rows = (
+            (
+                await self._session.execute(
+                    select(POS_RECEIPT_LINES_TABLE)
+                    .where(POS_RECEIPT_LINES_TABLE.c.receipt_id.in_(receipt_ids))
+                    .order_by(
+                        POS_RECEIPT_LINES_TABLE.c.receipt_id.asc(),
+                        POS_RECEIPT_LINES_TABLE.c.line_number.asc(),
+                    )
+                )
+            )
+            .mappings()
+            .all()
+        )
+        lines_by_receipt: dict[UUID, list[PosManualSaleLineItem]] = {}
+        for line in line_rows:
+            if line["nomenclature_id"] is None:
+                continue
+            lines_by_receipt.setdefault(line["receipt_id"], []).append(
+                PosManualSaleLineItem(
+                    nomenclature_id=line["nomenclature_id"],
+                    nomenclature_name=line["product_name"],
+                    quantity=line["quantity"],
+                    price_kopecks=line["price_kopecks"],
+                    amount_kopecks=line["amount_kopecks"],
+                )
+            )
+
+        return [
+            PosManualSaleItem(
+                id=row["id"],
+                occurred_at=row["occurred_at"],
+                total_kopecks=row["total_kopecks"],
+                status=row["status"],
+                cashier=row["cashier"],
+                lines=tuple(lines_by_receipt.get(row["id"], [])),
+            )
+            for row in rows
+        ]
 
     def _line_count(self):
         return (

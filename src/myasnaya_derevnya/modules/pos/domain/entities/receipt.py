@@ -30,6 +30,7 @@ class PosReceiptStatus(StrEnum):
     POSTED = "posted"
     FAILED = "failed"
     IGNORED = "ignored"
+    CANCELLED = "cancelled"
 
 
 class PosLineMappingStatus(StrEnum):
@@ -454,6 +455,7 @@ class PosReceipt:
         return self._status in (
             PosReceiptStatus.POSTED,
             PosReceiptStatus.IGNORED,
+            PosReceiptStatus.CANCELLED,
         )
 
     @property
@@ -477,6 +479,7 @@ class PosReceipt:
         if self._status in (
             PosReceiptStatus.POSTED,
             PosReceiptStatus.IGNORED,
+            PosReceiptStatus.CANCELLED,
         ):
             return
 
@@ -521,6 +524,14 @@ class PosReceipt:
     def mark_ignored(self, reason: str) -> None:
         self._status = PosReceiptStatus.IGNORED
         self._error = reason[:1024]
+        self._updated_at = get_datetime_utc()
+
+    def mark_cancelled(self) -> None:
+        if self._status is not PosReceiptStatus.POSTED:
+            raise ValueError("Отменить можно только проведённую продажу.")
+
+        self._status = PosReceiptStatus.CANCELLED
+        self._error = None
         self._updated_at = get_datetime_utc()
 
 

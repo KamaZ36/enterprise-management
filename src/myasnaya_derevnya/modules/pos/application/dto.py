@@ -7,7 +7,8 @@ from uuid import UUID
 @dataclass(frozen=True, slots=True)
 class PosSourceItem:
     id: UUID
-    doka_org_id: str
+    kind: str
+    doka_org_id: str | None
     name: str
     org_unit_id: UUID
     is_active: bool
@@ -146,7 +147,8 @@ class PosMonitoringAgentItem:
 @dataclass(frozen=True, slots=True)
 class PosMonitoringSourceItem:
     id: UUID
-    doka_org_id: str
+    kind: str
+    doka_org_id: str | None
     name: str
     org_unit_id: UUID
     org_unit_name: str | None
@@ -252,3 +254,34 @@ class PosBatchPostResult:
 @dataclass(frozen=True, slots=True)
 class PosHeartbeatResult:
     server_time: datetime
+
+
+@dataclass(frozen=True, slots=True)
+class PosManualSaleLineItem:
+    nomenclature_id: UUID
+    nomenclature_name: str | None
+    quantity: Decimal
+    price_kopecks: int
+    amount_kopecks: int
+
+
+@dataclass(frozen=True, slots=True)
+class PosManualSaleItem:
+    id: UUID
+    occurred_at: datetime
+    total_kopecks: int
+    status: str
+    cashier: str | None
+    lines: tuple[PosManualSaleLineItem, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class PosManualSaleProduct:
+    nomenclature_id: UUID
+    name: str
+    sku: str
+    unit: str
+    price_kopecks: int
+    category_name: str | None = None
+    image_url: str | None = None
+    description: str | None = None

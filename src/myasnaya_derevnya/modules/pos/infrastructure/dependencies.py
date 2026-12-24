@@ -4,6 +4,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from myasnaya_derevnya.core.database.transaction_manager.base import TransactionManager
 from myasnaya_derevnya.modules.inventory.presentation.inventory_api import InventoryAPI
+from myasnaya_derevnya.modules.pos.application.interactors.cancel_manual_sale import (
+    CancelPosManualSaleInteractor,
+)
+from myasnaya_derevnya.modules.pos.application.interactors.create_manual_sale import (
+    CreatePosManualSaleInteractor,
+)
 from myasnaya_derevnya.modules.pos.application.interactors.create_source import (
     CreatePosSourceInteractor,
 )
@@ -27,6 +33,15 @@ from myasnaya_derevnya.modules.pos.application.interactors.list_agents import (
 )
 from myasnaya_derevnya.modules.pos.application.interactors.list_locations import (
     ListPosLocationsInteractor,
+)
+from myasnaya_derevnya.modules.pos.application.interactors.list_manual_sale_assortment import (
+    ListPosManualSaleAssortmentInteractor,
+)
+from myasnaya_derevnya.modules.pos.application.interactors.list_manual_sale_locations import (
+    ListPosManualSaleLocationsInteractor,
+)
+from myasnaya_derevnya.modules.pos.application.interactors.list_manual_sales import (
+    ListPosManualSalesInteractor,
 )
 from myasnaya_derevnya.modules.pos.application.interactors.list_product_mappings import (
     ListPosProductMappingsInteractor,
@@ -212,4 +227,19 @@ class PosDepProvider(Provider):
     )
     delete_product_mapping_interactor = provide(
         DeletePosProductMappingInteractor, scope=Scope.REQUEST
+    )
+    list_manual_sale_locations_interactor = provide(
+        ListPosManualSaleLocationsInteractor, scope=Scope.REQUEST
+    )
+    list_manual_sale_assortment_interactor = provide(
+        ListPosManualSaleAssortmentInteractor, scope=Scope.REQUEST
+    )
+    list_manual_sales_interactor = provide(
+        ListPosManualSalesInteractor, scope=Scope.REQUEST
+    )
+    create_manual_sale_interactor = provide(
+        CreatePosManualSaleInteractor, scope=Scope.REQUEST
+    )
+    cancel_manual_sale_interactor = provide(
+        CancelPosManualSaleInteractor, scope=Scope.REQUEST
     )

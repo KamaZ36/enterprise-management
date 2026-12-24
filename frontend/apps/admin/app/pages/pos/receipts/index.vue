@@ -479,7 +479,8 @@ async function loadSources(): Promise<void> {
   }
 
   const { data, response } = await api.GET("/api/pos/sources", {});
-  sources.value = response.ok && data ? data : [];
+  sources.value =
+    response.ok && data ? data.filter((source) => source.kind === "doka") : [];
 }
 
 async function openDetail(id: string): Promise<void> {

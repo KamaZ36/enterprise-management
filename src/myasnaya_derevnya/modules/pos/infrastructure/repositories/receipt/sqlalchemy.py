@@ -23,6 +23,7 @@ from myasnaya_derevnya.modules.pos.infrastructure.tables import (
 TERMINAL_STATUSES = (
     PosReceiptStatus.POSTED.value,
     PosReceiptStatus.IGNORED.value,
+    PosReceiptStatus.CANCELLED.value,
 )
 
 
@@ -57,6 +58,24 @@ class SQLAlchemyPosReceiptRepository(PosReceiptRepository):
                     select(POS_RECEIPTS_TABLE).where(
                         POS_RECEIPTS_TABLE.c.id == receipt_id
                     )
+                )
+            )
+            .mappings()
+            .one_or_none()
+        )
+
+        if row is None:
+            return None
+
+        return await self._load(row)
+
+    async def get_by_id_for_update(self, receipt_id: UUID) -> PosReceipt | None:
+        row = (
+            (
+                await self._session.execute(
+                    select(POS_RECEIPTS_TABLE)
+                    .where(POS_RECEIPTS_TABLE.c.id == receipt_id)
+                    .with_for_update()
                 )
             )
             .mappings()

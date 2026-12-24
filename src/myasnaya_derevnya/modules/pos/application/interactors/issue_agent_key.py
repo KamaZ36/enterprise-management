@@ -6,7 +6,10 @@ from myasnaya_derevnya.core.database.transaction_manager.base import Transaction
 from myasnaya_derevnya.core.errors import ForbiddenError
 from myasnaya_derevnya.core.identity_provider import IdentityProvider
 from myasnaya_derevnya.modules.pos.application.dto import PosAgentKey
-from myasnaya_derevnya.modules.pos.application.errors import PosSourceNotFoundError
+from myasnaya_derevnya.modules.pos.application.errors import (
+    PosSourceNotDokaError,
+    PosSourceNotFoundError,
+)
 from myasnaya_derevnya.modules.pos.application.mappers import agent_item
 from myasnaya_derevnya.modules.pos.domain.entities.agent import PosAgent
 from myasnaya_derevnya.modules.pos.domain.permissions import POS_SOURCE_MANAGE
@@ -63,6 +66,8 @@ class IssuePosAgentKeyInteractor:
         )
         if not allowed:
             raise ForbiddenError()
+        if not source.is_doka:
+            raise PosSourceNotDokaError()
 
         raw_key = generate_api_key()
         agent = PosAgent.create(

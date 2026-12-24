@@ -86,7 +86,11 @@ class GetPosMonitoringInteractor:
         if scope.is_empty():
             raise ForbiddenError()
 
-        sources = await self._source_repository.list_all()
+        sources = [
+            source
+            for source in await self._source_repository.list_all()
+            if source.is_doka
+        ]
         if not scope.is_company_wide:
             sources = [
                 source for source in sources if scope.covers(source.org_unit_id)
@@ -108,6 +112,7 @@ class GetPosMonitoringInteractor:
         items = tuple(
             PosMonitoringSourceItem(
                 id=source.id,
+                kind=source.kind.value,
                 doka_org_id=source.doka_org_id,
                 name=source.name,
                 org_unit_id=source.org_unit_id,
