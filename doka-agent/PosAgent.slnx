@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/PosAgent.App/PosAgent.App.csproj" />
+    <Project Path="src/PosAgent.Core/PosAgent.Core.csproj" />
+    <Project Path="src/PosAgent.MockServer/PosAgent.MockServer.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/PosAgent.Core.Tests/PosAgent.Core.Tests.csproj" />
+  </Folder>
+</Solution>

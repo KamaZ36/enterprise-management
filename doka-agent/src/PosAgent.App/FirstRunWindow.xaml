@@ -1,0 +1,142 @@
+<Window x:Class="PosAgent.App.FirstRunWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Первичная настройка агента"
+        Width="620"
+        Height="560"
+        ResizeMode="NoResize"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource AppBackground}"
+        TextOptions.TextFormattingMode="Display">
+
+    <Grid Margin="24">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+            <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+
+        <StackPanel Grid.Row="0" Margin="0,0,0,18">
+            <TextBlock Text="Первичная настройка" FontSize="22" FontWeight="SemiBold" />
+            <TextBlock x:Name="StepTitle" FontSize="12" Foreground="{StaticResource TextMuted}" Margin="0,4,0,0" />
+        </StackPanel>
+
+        <Border Grid.Row="1" Style="{StaticResource Card}">
+            <Grid>
+                <!-- Шаг 1 -->
+                <StackPanel x:Name="StepConnection">
+                    <TextBlock Text="1. Подключение к серверу" Style="{StaticResource CardTitle}" />
+
+                    <TextBlock Text="Адрес сервера" Style="{StaticResource FieldLabel}" />
+                    <TextBox x:Name="TxtBaseUrl" />
+
+                    <TextBlock Text="API-ключ" Style="{StaticResource FieldLabel}" />
+                    <PasswordBox x:Name="PwdApiKey" />
+
+                    <TextBlock Text="Ключ выдаётся в админке при регистрации источника ИДорг. Хранится зашифрованным (DPAPI)."
+                               Style="{StaticResource FieldHint}" />
+
+                    <Button x:Name="BtnTestConnection"
+                            Content="Проверить подключение"
+                            Click="TestConnection_Click"
+                            Style="{StaticResource SecondaryButton}"
+                            HorizontalAlignment="Left"
+                            Margin="0,18,0,0" />
+
+                    <TextBlock x:Name="TxtConnectionStatus"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               Margin="0,10,0,0" />
+                </StackPanel>
+
+                <!-- Шаг 2 -->
+                <StackPanel x:Name="StepSource" Visibility="Collapsed">
+                    <TextBlock Text="2. Папка выгрузки DoKa" Style="{StaticResource CardTitle}" />
+
+                    <TextBlock Text="Папка" Style="{StaticResource FieldLabel}" />
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="TxtFolder" Grid.Column="0" />
+                        <Button Grid.Column="1" Content="Обзор" Click="Browse_Click" Style="{StaticResource SecondaryButton}" Margin="8,0,0,0" />
+                    </Grid>
+
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+
+                        <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                            <TextBlock Text="Маска файлов" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="TxtPattern" />
+                        </StackPanel>
+
+                        <StackPanel Grid.Column="1" Margin="8,0,0,0">
+                            <TextBlock Text="Ожидаемый ИДорг" Style="{StaticResource FieldLabel}" />
+                            <TextBox x:Name="TxtOrgId" />
+                        </StackPanel>
+                    </Grid>
+
+                    <TextBlock x:Name="TxtSourceStatus"
+                               FontSize="12"
+                               TextWrapping="Wrap"
+                               Margin="0,12,0,0" />
+
+                    <CheckBox x:Name="ChkSkipExisting"
+                              Content="Не импортировать старые выгрузки (только новые)"
+                              IsChecked="True"
+                              Margin="0,16,0,0" />
+                    <TextBlock Text="Файлы, которые уже лежат в папке, будут пропущены. Отправка начнётся с первой новой выгрузки."
+                               Style="{StaticResource FieldHint}" />
+
+                    <Button Content="Проверить папку"
+                            Click="CheckFolder_Click"
+                            Style="{StaticResource SecondaryButton}"
+                            HorizontalAlignment="Left"
+                            Margin="0,14,0,0" />
+                </StackPanel>
+
+                <!-- Шаг 3 -->
+                <StackPanel x:Name="StepDone" Visibility="Collapsed">
+                    <TextBlock Text="3. Готово" Style="{StaticResource CardTitle}" />
+                    <TextBlock Text="Агент будет следить за папкой, разбирать выгрузки и отправлять чеки на сервер. Окно можно свернуть в трей — служба продолжит работу."
+                               TextWrapping="Wrap"
+                               Foreground="{StaticResource TextMuted}"
+                               FontSize="12"
+                               LineHeight="19" />
+
+                    <Border Background="{StaticResource AccentSoft}" CornerRadius="8" Padding="12" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="Сервер" Style="{StaticResource MetricLabel}" />
+                            <TextBlock x:Name="TxtSummaryServer" FontSize="13" Margin="0,2,0,10" />
+                            <TextBlock Text="Папка DoKa" Style="{StaticResource MetricLabel}" />
+                            <TextBlock x:Name="TxtSummaryFolder" FontSize="13" Margin="0,2,0,0" />
+                        </StackPanel>
+                    </Border>
+
+                    <CheckBox x:Name="ChkRunFirstSync"
+                              Content="Запустить первую синхронизацию сразу"
+                              IsChecked="True"
+                              Margin="0,16,0,0" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="2" Margin="0,16,0,0">
+            <TextBlock x:Name="TxtError"
+                       Foreground="{StaticResource DangerText}"
+                       FontSize="12"
+                       TextWrapping="Wrap"
+                       VerticalAlignment="Center"
+                       Margin="0,0,180,0" />
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="BtnBack" Content="Назад" Click="Back_Click" Style="{StaticResource SecondaryButton}" Margin="0,0,8,0" />
+                <Button x:Name="BtnNext" Content="Далее" Click="Next_Click" Style="{StaticResource PrimaryButton}" />
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Window>
