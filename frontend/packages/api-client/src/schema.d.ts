@@ -1292,6 +1292,26 @@ export interface paths {
         patch: operations["update_opening_balance_api_inventory_opening_balances__opening_balance_id__patch"];
         trace?: never;
     };
+    "/api/inventory/cost-suggestions/opening-balance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Suggest Opening Balance Cost
+         * @description Подсказать себестоимость для ввода начальных остатков
+         */
+        get: operations["suggest_opening_balance_cost_api_inventory_cost_suggestions_opening_balance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/inventory/locations/{org_unit_id}/balances": {
         parameters: {
             query?: never;
@@ -4253,6 +4273,23 @@ export interface components {
             error: string | null;
             /** Posted At */
             posted_at: string | null;
+        };
+        /** OpeningBalanceCostSuggestionSchema */
+        OpeningBalanceCostSuggestionSchema: {
+            /**
+             * Unit Cost
+             * @description Себестоимость единицы, рубли
+             */
+            unit_cost?: string | null;
+            /** Source Org Unit Id */
+            source_org_unit_id?: string | null;
+            /** Source Org Unit Name */
+            source_org_unit_name?: string | null;
+            /**
+             * Source Kind
+             * @description stock | opening_balance | receipt | catalogue
+             */
+            source_kind?: string | null;
         };
         /** OpeningBalanceDetailSchema */
         OpeningBalanceDetailSchema: {
@@ -9068,6 +9105,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    suggest_opening_balance_cost_api_inventory_cost_suggestions_opening_balance_get: {
+        parameters: {
+            query: {
+                org_unit_id: string;
+                nomenclature_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpeningBalanceCostSuggestionSchema"];
                 };
             };
             /** @description Validation Error */

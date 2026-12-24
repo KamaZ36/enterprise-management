@@ -76,6 +76,10 @@ from myasnaya_derevnya.modules.inventory.application.interactors.opening_balance
     PostOpeningBalanceCommand,
     PostOpeningBalanceInteractor,
 )
+from myasnaya_derevnya.modules.inventory.application.interactors.opening_balances.suggest_cost import (
+    SuggestOpeningBalanceCostInteractor,
+    SuggestOpeningBalanceCostQuery,
+)
 from myasnaya_derevnya.modules.inventory.application.interactors.opening_balances.unpost import (
     UnpostOpeningBalanceCommand,
     UnpostOpeningBalanceInteractor,
@@ -223,6 +227,7 @@ from myasnaya_derevnya.modules.inventory.presentation.api.v1.schemas import (
     LotBalanceSchema,
     MovementItemSchema,
     MovementListSchema,
+    OpeningBalanceCostSuggestionSchema,
     OpeningBalanceDetailSchema,
     OpeningBalanceLineSchema,
     OpeningBalanceListItemSchema,
@@ -686,6 +691,28 @@ async def delete_opening_balance(
         )
 
     return JSONResponse(content={"message": "ok"})
+
+
+@router.get(
+    "/cost-suggestions/opening-balance",
+    response_model=OpeningBalanceCostSuggestionSchema,
+    description="Подсказать себестоимость для ввода начальных остатков",
+)
+async def suggest_opening_balance_cost(
+    request: Request,
+    org_unit_id: UUID,
+    nomenclature_id: UUID,
+) -> OpeningBalanceCostSuggestionSchema:
+    query = SuggestOpeningBalanceCostQuery(
+        org_unit_id=org_unit_id,
+        nomenclature_id=nomenclature_id,
+    )
+
+    async with container(context={Request: request}) as context:
+        interactor = await context.get(SuggestOpeningBalanceCostInteractor)
+        suggestion = await interactor(query)
+
+    return OpeningBalanceCostSuggestionSchema.from_dto(suggestion)
 
 
 @router.get(

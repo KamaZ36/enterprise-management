@@ -274,3 +274,18 @@ class OpeningBalanceDetail:
     comment: str | None
     lines: list[OpeningBalanceLineItem]
     number: str | None = None
+
+
+@dataclass(frozen=True, slots=True)
+class KnownCostCandidate:
+    unit_cost: Decimal
+    source_org_unit_id: UUID
+    source_kind: str
+
+
+@dataclass(frozen=True, slots=True)
+class OpeningBalanceCostSuggestion:
+    unit_cost: Decimal | None = None
+    source_org_unit_id: UUID | None = None
+    source_org_unit_name: str | None = None
+    source_kind: str | None = None

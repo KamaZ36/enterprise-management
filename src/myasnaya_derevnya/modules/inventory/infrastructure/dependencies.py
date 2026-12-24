@@ -54,6 +54,9 @@ from myasnaya_derevnya.modules.inventory.application.interactors.opening_balance
 from myasnaya_derevnya.modules.inventory.application.interactors.opening_balances.post import (
     PostOpeningBalanceInteractor,
 )
+from myasnaya_derevnya.modules.inventory.application.interactors.opening_balances.suggest_cost import (
+    SuggestOpeningBalanceCostInteractor,
+)
 from myasnaya_derevnya.modules.inventory.application.interactors.opening_balances.unpost import (
     UnpostOpeningBalanceInteractor,
 )
@@ -183,6 +186,12 @@ from myasnaya_derevnya.modules.inventory.infrastructure.readers.inventory_count.
 )
 from myasnaya_derevnya.modules.inventory.infrastructure.readers.inventory_count.sqlalchemy import (
     SQLAlchemyInventoryCountReader,
+)
+from myasnaya_derevnya.modules.inventory.infrastructure.readers.known_cost.base import (
+    KnownCostReader,
+)
+from myasnaya_derevnya.modules.inventory.infrastructure.readers.known_cost.sqlalchemy import (
+    SQLAlchemyKnownCostReader,
 )
 from myasnaya_derevnya.modules.inventory.infrastructure.readers.lot_balance.base import (
     LotBalanceReader,
@@ -366,6 +375,10 @@ class InventoryDepProvider(Provider):
         return SQLAlchemyBalanceReader(session)
 
     @provide(scope=Scope.REQUEST)
+    def get_known_cost_reader(self, session: AsyncSession) -> KnownCostReader:
+        return SQLAlchemyKnownCostReader(session)
+
+    @provide(scope=Scope.REQUEST)
     def get_lot_balance_reader(self, session: AsyncSession) -> LotBalanceReader:
         return SQLAlchemyLotBalanceReader(session)
 
@@ -490,6 +503,9 @@ class InventoryDepProvider(Provider):
     )
     post_opening_balance_interactor = provide(
         PostOpeningBalanceInteractor, scope=Scope.REQUEST
+    )
+    suggest_opening_balance_cost_interactor = provide(
+        SuggestOpeningBalanceCostInteractor, scope=Scope.REQUEST
     )
     list_opening_balances_interactor = provide(
         ListOpeningBalancesInteractor, scope=Scope.REQUEST

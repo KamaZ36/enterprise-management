@@ -168,6 +168,15 @@
           />
         </el-form-item>
 
+        <el-alert
+          type="info"
+          :closable="false"
+          show-icon
+          title="Себестоимость подставляется автоматически"
+          description="Если товар уже есть в остатках или проведённых документах других подразделений, цена подставится при выборе номенклатуры. Если данных нет, поле подсветится — укажите себестоимость вручную (можно 0)."
+          class="page__error"
+        />
+
         <div class="lines-head">
           <span>Строки документа</span>
           <el-button size="small" @click="addLine">Добавить строку</el-button>
@@ -190,6 +199,7 @@
             placeholder="Начните вводить название, артикул или штрихкод"
             :remote-method="(query: string) => searchNomenclature(line, query)"
             @focus="line.query = ''"
+            @change="(id: string) => onNomenclatureChange(line, id)"
             class="line__name"
           >
             <el-option
@@ -218,7 +228,25 @@
           </el-select>
 
           <el-input v-model="line.quantity" class="line__qty" placeholder="например 12,5" />
-          <el-input v-model="line.unit_cost" class="line__qty" placeholder="например 450,50" />
+          <el-tooltip
+            :content="line.costHint"
+            :disabled="!line.costHint"
+            placement="top"
+          >
+            <el-input
+              v-model="line.unit_cost"
+              class="line__qty"
+              :class="{ 'line__cost--missing': isCostMissing(line) }"
+              :placeholder="
+                line.costLoading
+                  ? 'ищем себестоимость…'
+                  : isCostMissing(line)
+                    ? 'введите вручную'
+                    : 'например 450,50'
+              "
+              @input="line.costHint = ''"
+            />
+          </el-tooltip>
           <el-input v-model="line.lot_code" class="line__lot" placeholder="Партия" />
           <el-date-picker
             v-model="line.expires_at"
@@ -366,6 +394,8 @@ type OpeningBalanceLine = NomenclatureLine & {
   unit_cost: string;
   lot_code: string;
   expires_at: string;
+  costHint?: string;
+  costLoading?: boolean;
 };
 
 const PAGE_SIZE = 20;
@@ -406,7 +436,7 @@ const detailError = ref("");
 const posting = ref(false);
 
 const quickDialog = ref<{ show: (name?: string) => void } | null>(null);
-const quickTarget = ref<NomenclatureLine | null>(null);
+const quickTarget = ref<OpeningBalanceLine | null>(null);
 
 const canSubmit = computed(
   () =>
@@ -438,6 +468,41 @@ function isCompleteLine(line: OpeningBalanceLine): boolean {
     line.unit_cost !== "" &&
     Number(line.unit_cost) >= 0
   );
+}
+
+function isCostMissing(line: OpeningBalanceLine): boolean {
+  return Boolean(line.nomenclature_id) && line.unit_cost.trim() === "";
+}
+
+function formatSuggestedCost(raw: string | number): string {
+  const value = Number(raw);
+  if (!Number.isFinite(value)) {
+    return String(raw);
+  }
+
+  return String(Number(value.toFixed(6)));
+}
+
+function costSourceLabel(
+  sourceKind: string | null | undefined,
+  sourceName: string | null | undefined,
+): string {
+  if (sourceKind === "catalogue") {
+    return "из карточки номенклатуры";
+  }
+
+  const place = sourceName ? ` «${sourceName}»` : "";
+  if (sourceKind === "stock") {
+    return `из остатков${place}`;
+  }
+  if (sourceKind === "opening_balance") {
+    return `из ввода начальных остатков${place}`;
+  }
+  if (sourceKind === "receipt") {
+    return `из поступления${place}`;
+  }
+
+  return place ? `из подразделения${place}` : "";
 }
 
 function locationName(id: string): string {
@@ -570,6 +635,74 @@ function removeLine(index: number): void {
   lines.value = lines.value.filter((_, position) => position !== index);
 }
 
+async function onNomenclatureChange(
+  line: OpeningBalanceLine,
+  nomenclatureId: string,
+): Promise<void> {
+  line.unit_cost = "";
+  line.costHint = "";
+  if (!nomenclatureId || !form.org_unit_id) {
+    line.costLoading = false;
+    return;
+  }
+
+  const requestedOrgUnitId = form.org_unit_id;
+  line.costLoading = true;
+  line.costHint = "Ищем известную себестоимость…";
+
+  try {
+    const { data, response } = await api.GET(
+      "/api/inventory/cost-suggestions/opening-balance",
+      {
+        params: {
+          query: {
+            org_unit_id: requestedOrgUnitId,
+            nomenclature_id: nomenclatureId,
+          },
+        },
+      },
+    );
+
+    if (
+      line.nomenclature_id !== nomenclatureId ||
+      form.org_unit_id !== requestedOrgUnitId
+    ) {
+      return;
+    }
+
+    if (!response.ok || !data) {
+      line.costHint = "Не удалось получить подсказку — введите вручную";
+      return;
+    }
+
+    if (data.unit_cost === null || data.unit_cost === undefined) {
+      line.costHint = "Себестоимость не найдена — введите вручную";
+      return;
+    }
+
+    if (line.unit_cost.trim() !== "") {
+      return;
+    }
+
+    line.unit_cost = formatSuggestedCost(data.unit_cost);
+    const source = costSourceLabel(
+      data.source_kind,
+      data.source_org_unit_name,
+    );
+    line.costHint = source
+      ? `Себестоимость подставлена ${source}`
+      : "Себестоимость подставлена";
+  } catch {
+    if (line.nomenclature_id === nomenclatureId) {
+      line.costHint = "Не удалось получить подсказку — введите вручную";
+    }
+  } finally {
+    if (line.nomenclature_id === nomenclatureId) {
+      line.costLoading = false;
+    }
+  }
+}
+
 async function searchNomenclature(
   line: NomenclatureLine,
   query: string,
@@ -585,7 +718,7 @@ async function searchNomenclature(
   }
 }
 
-function openQuickNomenclature(line: NomenclatureLine): void {
+function openQuickNomenclature(line: OpeningBalanceLine): void {
   quickTarget.value = line;
   quickDialog.value?.show(line.query ?? "");
 }
@@ -603,6 +736,7 @@ function applyQuickNomenclature(option: NomenclatureOption): void {
   target.query = "";
   notice.value = `Выбрана номенклатура «${option.name}»`;
   quickTarget.value = null;
+  void onNomenclatureChange(target, option.id);
 }
 
 function body() {
@@ -905,6 +1039,10 @@ onMounted(async () => {
 
 .line__qty {
   width: 110px;
+}
+
+.line__cost--missing :deep(.el-input__wrapper) {
+  box-shadow: 0 0 0 1px var(--el-color-warning) inset;
 }
 
 .line__lot {

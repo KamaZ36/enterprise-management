@@ -12,6 +12,7 @@ from myasnaya_derevnya.modules.inventory.application.dto import (
     LocationListItem,
     LotBalanceListItem,
     MovementListItem,
+    OpeningBalanceCostSuggestion,
     OpeningBalanceDetail,
     OpeningBalanceListItem,
     ReceiptDetail,
@@ -702,6 +703,29 @@ class UpdateOpeningBalanceSchema(BaseModel):
     occurred_at: datetime
     lines: list[OpeningBalanceLineSchema] = Field(min_length=1)
     comment: str | None = None
+
+
+class OpeningBalanceCostSuggestionSchema(BaseModel):
+    unit_cost: Decimal | None = Field(
+        default=None, description="Себестоимость единицы, рубли"
+    )
+    source_org_unit_id: UUID | None = None
+    source_org_unit_name: str | None = None
+    source_kind: str | None = Field(
+        default=None,
+        description="stock | opening_balance | receipt | catalogue",
+    )
+
+    @classmethod
+    def from_dto(
+        cls, item: OpeningBalanceCostSuggestion
+    ) -> OpeningBalanceCostSuggestionSchema:
+        return cls(
+            unit_cost=item.unit_cost,
+            source_org_unit_id=item.source_org_unit_id,
+            source_org_unit_name=item.source_org_unit_name,
+            source_kind=item.source_kind,
+        )
 
 
 class OpeningBalanceListItemSchema(BaseModel):
