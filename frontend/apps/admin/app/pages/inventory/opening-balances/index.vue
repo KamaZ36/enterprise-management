@@ -128,7 +128,7 @@
         :closable="false"
         show-icon
         title="Документ для перехода с бумажного учёта"
-        description="Укажите количество, себестоимость, партию и срок годности. Номенклатуру можно создать прямо из строки, если её ещё нет в справочнике."
+        description="Укажите количество, себестоимость, партию и срок годности. Номенклатуру можно создать прямо из строки кнопкой «+» или из выпадающего списка, если её ещё нет в справочнике."
         class="page__error"
       />
 
@@ -184,6 +184,7 @@
 
         <div class="line line--head">
           <span class="line__name">Номенклатура</span>
+          <span class="line__create" />
           <span class="line__qty">Количество</span>
           <span class="line__qty">Цена, ₽</span>
           <span class="line__lot">Партия</span>
@@ -226,6 +227,20 @@
               </div>
             </template>
           </el-select>
+
+          <el-tooltip
+            v-if="can('nomenclature.create')"
+            content="Создать номенклатуру"
+            placement="top"
+          >
+            <el-button
+              class="line__create"
+              circle
+              @click.stop="openQuickNomenclature(line)"
+            >
+              <el-icon><Plus /></el-icon>
+            </el-button>
+          </el-tooltip>
 
           <el-input v-model="line.quantity" class="line__qty" placeholder="например 12,5" />
           <el-tooltip
@@ -367,6 +382,8 @@
 </template>
 
 <script setup lang="ts">
+import { Plus } from "@element-plus/icons-vue";
+
 import { CAN } from "~/utils/access";
 import { formatKopecks, formatQuantity } from "@md/money";
 import type { components } from "@md/api-client";
@@ -1035,6 +1052,11 @@ onMounted(async () => {
 
 .line__name {
   flex: 1;
+}
+
+.line__create {
+  flex: 0 0 32px;
+  margin-left: 0;
 }
 
 .line__qty {
