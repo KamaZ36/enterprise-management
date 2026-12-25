@@ -15,6 +15,20 @@ if [[ ! -f "$ENV_FILE" ]]; then
   exit 1
 fi
 
+if [[ -f "$BACKUP_ENV_FILE" ]]; then
+  set -a
+  # shellcheck disable=SC1090
+  . "$BACKUP_ENV_FILE"
+  set +a
+fi
+
+S3_ENDPOINT="${S3_ENDPOINT:-}"
+S3_REGION="${S3_REGION:-}"
+S3_BUCKET="${S3_BUCKET:-}"
+S3_PREFIX="${S3_PREFIX:-myasnaya-derevnya/prod}"
+S3_KEEP_DAYS="${S3_KEEP_DAYS:-30}"
+BACKUP_S3_MEDIA="${BACKUP_S3_MEDIA:-false}"
+
 compose() {
   docker compose --env-file "$ENV_FILE" -f "$COMPOSE_FILE" "$@"
 }
