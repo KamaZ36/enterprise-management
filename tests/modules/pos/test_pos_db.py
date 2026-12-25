@@ -397,8 +397,15 @@ async def test_unmapped_products_reader_lists_only_unmapped(
     await receipt_repository.add_if_absent(mapped)
     await db_session.commit()
 
-    items = await SQLAlchemyPosProductMapReader(db_session).unmapped_products(
-        source.id
-    )
+    reader = SQLAlchemyPosProductMapReader(db_session)
+    items = await reader.unmapped_products(source.id)
 
     assert [item.product_guid for item in items] == [PRODUCT_GUID]
+
+    names = await reader.product_names(
+        source.id, [PRODUCT_GUID, "BB" * 22, "missing"]
+    )
+    assert names == {
+        PRODUCT_GUID: f"{TEST_PREFIX}Медовик",
+        "BB" * 22: f"{TEST_PREFIX}Медовик",
+    }

@@ -133,9 +133,16 @@
           v-loading="pending"
           empty-text="Сопоставлений пока нет"
         >
-          <el-table-column label="Товар DoKa" min-width="220">
+          <el-table-column label="Товар DoKa" min-width="260">
             <template #default="{ row }">
-              <span class="mono">{{ shortGuid((row as PosMapping).doka_product_guid) }}</span>
+              <div>
+                {{
+                  (row as PosMapping).doka_product_name ?? "Без названия"
+                }}
+              </div>
+              <div class="muted mono">
+                {{ shortGuid((row as PosMapping).doka_product_guid) }}
+              </div>
             </template>
           </el-table-column>
 
@@ -253,6 +260,7 @@ const filteredMappings = computed(() => {
 
   return mappings.value.filter((item) => {
     return (
+      (item.doka_product_name ?? "").toLowerCase().includes(needle) ||
       item.doka_product_guid.toLowerCase().includes(needle) ||
       (item.nomenclature_name ?? "").toLowerCase().includes(needle)
     );

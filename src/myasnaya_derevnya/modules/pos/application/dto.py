@@ -174,6 +174,7 @@ class PosProductMappingItem:
     created_at: datetime
     updated_at: datetime
     nomenclature_name: str | None = None
+    doka_product_name: str | None = None
 
 
 @dataclass(frozen=True, slots=True)

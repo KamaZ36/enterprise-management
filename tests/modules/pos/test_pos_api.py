@@ -192,6 +192,14 @@ async def test_agent_and_admin_sales_flow(
         )
         assert mapping.status_code == 200, mapping.text
         assert mapping.json()["nomenclature_name"] == nomenclature.name
+        assert mapping.json()["doka_product_name"] == "Медовик"
+
+        mappings = await client.get(
+            f"/api/pos/sources/{source['id']}/product-map"
+        )
+        assert mappings.status_code == 200, mappings.text
+        assert mappings.json()[0]["doka_product_name"] == "Медовик"
+        assert mappings.json()[0]["nomenclature_name"] == nomenclature.name
 
         detail = await client.get(f"/api/pos/receipts/{receipt_id}")
         assert detail.status_code == 200, detail.text

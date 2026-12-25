@@ -1,3 +1,4 @@
+from collections.abc import Iterable
 from uuid import UUID
 
 from sqlalchemy import func, select
@@ -64,3 +65,36 @@ class SQLAlchemyPosProductMapReader(PosProductMapReader):
             )
             for row in rows
         ]
+
+    async def product_names(
+        self, source_id: UUID, product_guids: Iterable[str]
+    ) -> dict[str, str]:
+        guids = list(dict.fromkeys(product_guids))
+        if not guids:
+            return {}
+
+        stmt = (
+            select(
+                POS_RECEIPT_LINES_TABLE.c.product_guid,
+                func.max(POS_RECEIPT_LINES_TABLE.c.product_name).label(
+                    "product_name"
+                ),
+            )
+            .join(
+                POS_RECEIPTS_TABLE,
+                POS_RECEIPTS_TABLE.c.id == POS_RECEIPT_LINES_TABLE.c.receipt_id,
+            )
+            .where(
+                POS_RECEIPTS_TABLE.c.source_id == source_id,
+                POS_RECEIPT_LINES_TABLE.c.product_guid.in_(guids),
+                POS_RECEIPT_LINES_TABLE.c.product_name.is_not(None),
+            )
+            .group_by(POS_RECEIPT_LINES_TABLE.c.product_guid)
+        )
+        rows = (await self._session.execute(stmt)).mappings().all()
+
+        return {
+            row["product_guid"]: row["product_name"]
+            for row in rows
+            if row["product_name"]
+        }

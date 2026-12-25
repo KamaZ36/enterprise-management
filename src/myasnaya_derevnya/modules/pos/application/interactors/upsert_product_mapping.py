@@ -16,6 +16,9 @@ from myasnaya_derevnya.modules.pos.domain.entities.product_mapping import (
     PosProductMapping,
 )
 from myasnaya_derevnya.modules.pos.domain.permissions import POS_RECEIPT_MANAGE
+from myasnaya_derevnya.modules.pos.infrastructure.readers.product_map.base import (
+    PosProductMapReader,
+)
 from myasnaya_derevnya.modules.pos.infrastructure.repositories.product_map.base import (
     PosProductMapRepository,
 )
@@ -50,6 +53,7 @@ class UpsertPosProductMappingInteractor:
         product_map_repository: PosProductMapRepository,
         receipt_repository: PosReceiptRepository,
         transaction_manager: TransactionManager,
+        product_map_reader: PosProductMapReader,
     ) -> None:
         self._identity_provider = identity_provider
         self._staff_api = staff_api
@@ -58,6 +62,7 @@ class UpsertPosProductMappingInteractor:
         self._product_map_repository = product_map_repository
         self._receipt_repository = receipt_repository
         self._transaction_manager = transaction_manager
+        self._product_map_reader = product_map_reader
 
     async def __call__(
         self, command: UpsertPosProductMappingCommand
@@ -113,6 +118,9 @@ class UpsertPosProductMappingInteractor:
         )
 
         stored = await self._product_map_repository.get_by_id(mapping_id)
+        doka_names = await self._product_map_reader.product_names(
+            source.id, {mapping.doka_product_guid}
+        )
 
         return PosProductMappingItem(
             id=mapping_id,
@@ -130,6 +138,7 @@ class UpsertPosProductMappingInteractor:
                 stored.updated_at if stored is not None else mapping.updated_at
             ),
             nomenclature_name=names.get(mapping.nomenclature_id),
+            doka_product_name=doka_names.get(mapping.doka_product_guid),
         )
 
     async def _refresh_receipts(self, receipt_ids: list[UUID]) -> None:

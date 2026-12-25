@@ -5011,6 +5011,8 @@ export interface components {
             source_id: string;
             /** Doka Product Guid */
             doka_product_guid: string;
+            /** Doka Product Name */
+            doka_product_name: string | null;
             /**
              * Nomenclature Id
              * Format: uuid

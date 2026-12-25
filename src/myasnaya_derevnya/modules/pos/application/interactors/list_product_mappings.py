@@ -7,6 +7,9 @@ from myasnaya_derevnya.modules.catalog.presentation.catalog_api import CatalogAP
 from myasnaya_derevnya.modules.pos.application.dto import PosProductMappingItem
 from myasnaya_derevnya.modules.pos.application.errors import PosSourceNotFoundError
 from myasnaya_derevnya.modules.pos.domain.permissions import POS_RECEIPT_READ
+from myasnaya_derevnya.modules.pos.infrastructure.readers.product_map.base import (
+    PosProductMapReader,
+)
 from myasnaya_derevnya.modules.pos.infrastructure.repositories.product_map.base import (
     PosProductMapRepository,
 )
@@ -30,12 +33,14 @@ class ListPosProductMappingsInteractor:
         catalog_api: CatalogAPI,
         source_repository: PosSourceRepository,
         product_map_repository: PosProductMapRepository,
+        product_map_reader: PosProductMapReader,
     ) -> None:
         self._identity_provider = identity_provider
         self._staff_api = staff_api
         self._catalog_api = catalog_api
         self._source_repository = source_repository
         self._product_map_repository = product_map_repository
+        self._product_map_reader = product_map_reader
 
     async def __call__(
         self, query: ListPosProductMappingsQuery
@@ -60,6 +65,9 @@ class ListPosProductMappingsInteractor:
         names = await self._catalog_api.nomenclature_names(
             {mapping.nomenclature_id for mapping in mappings}
         )
+        doka_names = await self._product_map_reader.product_names(
+            source.id, {mapping.doka_product_guid for mapping in mappings}
+        )
 
         return [
             PosProductMappingItem(
@@ -72,6 +80,7 @@ class ListPosProductMappingsInteractor:
                 created_at=mapping.created_at,
                 updated_at=mapping.updated_at,
                 nomenclature_name=names.get(mapping.nomenclature_id),
+                doka_product_name=doka_names.get(mapping.doka_product_guid),
             )
             for mapping in mappings
         ]

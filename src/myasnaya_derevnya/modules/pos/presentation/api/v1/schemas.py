@@ -401,6 +401,7 @@ class PosProductMappingSchema(BaseModel):
     id: UUID
     source_id: UUID
     doka_product_guid: str
+    doka_product_name: str | None
     nomenclature_id: UUID
     nomenclature_name: str | None
     unit_factor: Decimal
@@ -414,6 +415,7 @@ class PosProductMappingSchema(BaseModel):
             id=item.id,
             source_id=item.source_id,
             doka_product_guid=item.doka_product_guid,
+            doka_product_name=item.doka_product_name,
             nomenclature_id=item.nomenclature_id,
             nomenclature_name=item.nomenclature_name,
             unit_factor=item.unit_factor,
