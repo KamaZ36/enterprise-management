@@ -24,29 +24,20 @@
 
     <el-form label-position="top" @submit.prevent>
       <el-form-item label="Номенклатура">
-        <div class="search">
-          <el-input
-            v-model="search"
-            placeholder="Название или артикул"
-            clearable
-            @keyup.enter="findNomenclatures"
-            @clear="findNomenclatures"
-          />
-          <el-button :loading="searching" @click="findNomenclatures">
-            Найти
-          </el-button>
-        </div>
-
         <el-select
           v-model="nomenclatureId"
           filterable
-          placeholder="Выберите номенклатуру"
+          remote
+          :reserve-keyword="false"
+          :remote-method="onRemoteMethod"
+          :loading="searching"
+          placeholder="Начните вводить название номенклатуры"
           style="width: 100%"
         >
           <el-option
-            v-for="item in options"
+            v-for="item in displayOptions"
             :key="item.id"
-            :label="`${item.name} · ${item.sku}`"
+            :label="item.name"
             :value="item.id"
           />
         </el-select>
@@ -101,24 +92,50 @@ const open = defineModel<boolean>({ required: true });
 
 const api = useApi();
 
-const search = ref("");
 const searching = ref(false);
 const saving = ref(false);
 const error = ref("");
 const options = ref<Nomenclature[]>([]);
+const selected = ref<Nomenclature | null>(null);
 const nomenclatureId = ref("");
 const unitFactor = ref(1);
 
+let searchTimer: ReturnType<typeof setTimeout> | undefined;
+let requestId = 0;
+
+const displayOptions = computed(() => {
+  if (
+    selected.value &&
+    !options.value.some((item) => item.id === selected.value?.id)
+  ) {
+    return [selected.value, ...options.value];
+  }
+
+  return options.value;
+});
+
 function prepare(): void {
   error.value = "";
-  search.value = props.productName ?? "";
   nomenclatureId.value = "";
+  selected.value = null;
   unitFactor.value = props.unitFactor ? Number(props.unitFactor) : 1;
   options.value = [];
-  void findNomenclatures();
+  void findNomenclatures(props.productName ?? "");
 }
 
-async function findNomenclatures(): Promise<void> {
+function onRemoteMethod(value: string): void {
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+  }
+
+  searchTimer = setTimeout(() => {
+    void findNomenclatures(value);
+  }, 200);
+}
+
+async function findNomenclatures(query: string): Promise<void> {
+  const search = query.trim();
+  const id = ++requestId;
   searching.value = true;
   error.value = "";
 
@@ -126,25 +143,52 @@ async function findNomenclatures(): Promise<void> {
     const { data, response } = await api.GET("/api/catalog/nomenclatures", {
       params: {
         query: {
-          search: search.value.trim() || undefined,
+          search: search || undefined,
           limit: 30,
           offset: 0,
         },
       },
     });
 
+    if (id !== requestId) {
+      return;
+    }
+
     if (!response.ok || !data) {
-      throw new Error(messageOf(response.status, "Не удалось найти товары"));
+      throw new Error(messageOf(response.status, "Не удалось найти номенклатуру"));
     }
 
     options.value = data.items;
   } catch (cause) {
+    if (id !== requestId) {
+      return;
+    }
+
     error.value = cause instanceof Error ? cause.message : "Ошибка поиска";
     options.value = [];
   } finally {
-    searching.value = false;
+    if (id === requestId) {
+      searching.value = false;
+    }
   }
 }
+
+watch(nomenclatureId, (value) => {
+  if (!value) {
+    selected.value = null;
+    return;
+  }
+
+  selected.value =
+    options.value.find((item) => item.id === value) ??
+    (selected.value?.id === value ? selected.value : null);
+});
+
+onBeforeUnmount(() => {
+  if (searchTimer) {
+    clearTimeout(searchTimer);
+  }
+});
 
 async function save(): Promise<void> {
   if (!nomenclatureId.value) {
@@ -214,13 +258,6 @@ function messageOf(status: number, fallback: string): string {
 
 .mono {
   font-family: monospace;
-}
-
-.search {
-  display: flex;
-  gap: 8px;
-  margin-bottom: 8px;
-  width: 100%;
 }
 
 .hint {
