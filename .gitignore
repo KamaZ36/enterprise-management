@@ -16,3 +16,4 @@ __pycache__/
 /media/
 /static/
 /web/
+.backup.env
