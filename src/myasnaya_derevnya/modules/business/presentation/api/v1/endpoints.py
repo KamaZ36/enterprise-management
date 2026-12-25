@@ -14,6 +14,9 @@ from myasnaya_derevnya.modules.business.application.interactors.get_cafe_list im
 from myasnaya_derevnya.modules.business.application.interactors.list_org_units import (
     ListOrgUnitsInteractor,
 )
+from myasnaya_derevnya.modules.business.application.interactors.list_public_locations import (
+    ListPublicLocationsInteractor,
+)
 from myasnaya_derevnya.modules.business.application.interactors.update_org_unit import (
     UpdateOrgUnitCommand,
     UpdateOrgUnitInteractor,
@@ -22,6 +25,7 @@ from myasnaya_derevnya.modules.business.presentation.api.v1.schemas import (
     CafeOrgUnitSchema,
     CreateOrgUnitSchema,
     OrgUnitSchema,
+    PublicLocationSchema,
     UpdateOrgUnitSchema,
 )
 
@@ -37,6 +41,14 @@ async def create_org_unit(request: Request, data: CreateOrgUnitSchema) -> JSONRe
         name=data.name,
         address=data.address,
         phone_number=data.phone_number,
+        working_hours=[item.model_dump() for item in data.working_hours],
+        latitude=data.latitude,
+        longitude=data.longitude,
+        is_public=data.is_public,
+        public_status=data.public_status,
+        opening_date=data.opening_date,
+        public_group=data.public_group,
+        sort_order=data.sort_order,
     )
 
     async with container(context={Request: request}) as context:
@@ -72,6 +84,19 @@ async def cafe_list_org_units(request: Request) -> list[CafeOrgUnitSchema]:
     return [CafeOrgUnitSchema.from_dto(item) for item in items]
 
 
+@router.get(
+    "/locations",
+    response_model=list[PublicLocationSchema],
+    description="Публичные точки продаж для сайта",
+)
+async def public_locations(request: Request) -> list[PublicLocationSchema]:
+    async with container(context={Request: request}) as context:
+        interactor = await context.get(ListPublicLocationsInteractor)
+        items = await interactor()
+
+    return [PublicLocationSchema.from_dto(item) for item in items]
+
+
 @router.patch("/org-units/{org_unit_id}", description="Изменить структурную единицу")
 async def update_org_unit(
     request: Request, org_unit_id: UUID, data: UpdateOrgUnitSchema
@@ -83,6 +108,18 @@ async def update_org_unit(
         address=data.address,
         phone_number=data.phone_number,
         is_active=data.is_active,
+        working_hours=(
+            [item.model_dump() for item in data.working_hours]
+            if data.working_hours is not None
+            else None
+        ),
+        latitude=data.latitude,
+        longitude=data.longitude,
+        is_public=data.is_public,
+        public_status=data.public_status,
+        opening_date=data.opening_date,
+        public_group=data.public_group,
+        sort_order=data.sort_order,
     )
 
     async with container(context={Request: request}) as context:

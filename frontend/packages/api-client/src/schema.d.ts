@@ -620,6 +620,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/business/locations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Locations
+         * @description Публичные точки продаж для сайта
+         */
+        get: operations["public_locations_api_business_locations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/business/org-units/{org_unit_id}": {
         parameters: {
             query?: never;
@@ -3235,6 +3255,28 @@ export interface components {
             address: string | null;
             /** Phone Number */
             phone_number: string | null;
+            /** Working Hours */
+            working_hours?: components["schemas"]["WorkingHourIntervalSchema"][];
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /**
+             * Is Public
+             * @default false
+             */
+            is_public: boolean;
+            /** @default open */
+            public_status: components["schemas"]["OrgUnitPublicStatus"];
+            /** Opening Date */
+            opening_date?: string | null;
+            /** Public Group */
+            public_group?: string | null;
+            /**
+             * Sort Order
+             * @default 0
+             */
+            sort_order: number;
         };
         /** CreatePosManualSaleLineSchema */
         CreatePosManualSaleLineSchema: {
@@ -4662,6 +4704,11 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * OrgUnitPublicStatus
+         * @enum {string}
+         */
+        OrgUnitPublicStatus: "open" | "coming_soon";
         /** OrgUnitSchema */
         OrgUnitSchema: {
             /**
@@ -4682,6 +4729,21 @@ export interface components {
             address: string | null;
             /** Phone Number */
             phone_number: string | null;
+            /** Working Hours */
+            working_hours: components["schemas"]["WorkingHourIntervalSchema"][];
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            /** Is Public */
+            is_public: boolean;
+            public_status: components["schemas"]["OrgUnitPublicStatus"];
+            /** Opening Date */
+            opening_date: string | null;
+            /** Public Group */
+            public_group: string | null;
+            /** Sort Order */
+            sort_order: number;
         };
         /**
          * OrgUnitType
@@ -5462,6 +5524,41 @@ export interface components {
         ProductionReportSchema: {
             /** Items */
             items: components["schemas"]["ProductionReportRowSchema"][];
+        };
+        /** PublicLocationSchema */
+        PublicLocationSchema: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+            /** Address */
+            address: string | null;
+            /** Latitude */
+            latitude: number | null;
+            /** Longitude */
+            longitude: number | null;
+            /** Units */
+            units: components["schemas"]["PublicLocationUnitSchema"][];
+        };
+        /** PublicLocationUnitSchema */
+        PublicLocationUnitSchema: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            type: components["schemas"]["OrgUnitType"];
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Phone Number */
+            phone_number: string | null;
+            /** Working Hours */
+            working_hours: components["schemas"]["WorkingHourIntervalSchema"][];
+            status: components["schemas"]["OrgUnitPublicStatus"];
+            /** Opening Date */
+            opening_date: string | null;
         };
         /** ReceiptDetailSchema */
         ReceiptDetailSchema: {
@@ -6300,6 +6397,21 @@ export interface components {
             phone_number?: string | null;
             /** Is Active */
             is_active?: boolean | null;
+            /** Working Hours */
+            working_hours?: components["schemas"]["WorkingHourIntervalSchema"][] | null;
+            /** Latitude */
+            latitude?: number | null;
+            /** Longitude */
+            longitude?: number | null;
+            /** Is Public */
+            is_public?: boolean | null;
+            public_status?: components["schemas"]["OrgUnitPublicStatus"] | null;
+            /** Opening Date */
+            opening_date?: string | null;
+            /** Public Group */
+            public_group?: string | null;
+            /** Sort Order */
+            sort_order?: number | null;
         };
         /** UpdatePosSourceSchema */
         UpdatePosSourceSchema: {
@@ -6469,6 +6581,15 @@ export interface components {
          * @enum {string}
          */
         VetisStatus: "not_specified" | "manual" | "no_vsd";
+        /** WorkingHourIntervalSchema */
+        WorkingHourIntervalSchema: {
+            /** Days */
+            days: number[];
+            /** Opens */
+            opens: string;
+            /** Closes */
+            closes: string;
+        };
         /** WriteOffDetailSchema */
         WriteOffDetailSchema: {
             /**
@@ -7742,6 +7863,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CafeOrgUnitSchema"][];
+                };
+            };
+        };
+    };
+    public_locations_api_business_locations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicLocationSchema"][];
                 };
             };
         };

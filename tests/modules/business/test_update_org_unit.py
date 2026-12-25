@@ -1,3 +1,4 @@
+from datetime import date
 from uuid import UUID, uuid4
 
 import pytest
@@ -11,6 +12,7 @@ from myasnaya_derevnya.modules.business.application.interactors.update_org_unit 
 )
 from myasnaya_derevnya.modules.business.domain.entities.org_unit import (
     OrgUnit,
+    OrgUnitPublicStatus,
     OrgUnitType,
 )
 
@@ -160,3 +162,58 @@ async def test_deactivate_and_activate() -> None:
         UpdateOrgUnitCommand(unit.id, provided=frozenset(), is_active=True)
     )
     assert unit.is_active is True
+
+
+async def test_public_profile_fields_are_updated_and_cleared() -> None:
+    unit = make_org_unit()
+    interactor, _, _, _ = build(unit)
+
+    await interactor(
+        UpdateOrgUnitCommand(
+            unit.id,
+            provided=frozenset(
+                {
+                    "working_hours",
+                    "latitude",
+                    "longitude",
+                    "is_public",
+                    "public_status",
+                    "opening_date",
+                    "public_group",
+                    "sort_order",
+                }
+            ),
+            working_hours=[
+                {"days": [1, 2, 3, 4, 5], "opens": "09:00", "closes": "18:00"}
+            ],
+            latitude=51.1,
+            longitude=40.2,
+            is_public=True,
+            public_status=OrgUnitPublicStatus.COMING_SOON,
+            opening_date=date(2027, 2, 1),
+            public_group=" gribanovsky ",
+            sort_order=5,
+        )
+    )
+
+    assert unit.is_public is True
+    assert unit.public_status is OrgUnitPublicStatus.COMING_SOON
+    assert unit.working_hours[0]["opens"] == "09:00"
+    assert (unit.latitude, unit.longitude) == (51.1, 40.2)
+    assert unit.opening_date == date(2027, 2, 1)
+    assert unit.public_group == "gribanovsky"
+    assert unit.sort_order == 5
+
+    await interactor(
+        UpdateOrgUnitCommand(
+            unit.id,
+            provided=frozenset({"public_group", "opening_date", "working_hours"}),
+            public_group="",
+            opening_date=None,
+            working_hours=[],
+        )
+    )
+
+    assert unit.public_group is None
+    assert unit.opening_date is None
+    assert unit.working_hours == []

@@ -7,6 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from myasnaya_derevnya.core.types.phone_number import PhoneNumber
 from myasnaya_derevnya.modules.business.domain.entities.org_unit import (
     OrgUnit,
+    OrgUnitPublicStatus,
     OrgUnitType,
 )
 from myasnaya_derevnya.modules.business.infrastructure.repositories.org_unit_repository.base import (
@@ -37,6 +38,14 @@ class SQLAlchemyOrgUnitRepository(OrgUnitRepository):
                 timezone=org_unit.timezone,
                 is_active=org_unit.is_active,
                 attributes=org_unit.attributes,
+                working_hours=org_unit.working_hours,
+                latitude=org_unit.latitude,
+                longitude=org_unit.longitude,
+                is_public=org_unit.is_public,
+                public_status=org_unit.public_status.value,
+                opening_date=org_unit.opening_date,
+                public_group=org_unit.public_group,
+                sort_order=org_unit.sort_order,
                 created_at=org_unit.created_at,
                 updated_at=org_unit.updated_at,
             )
@@ -57,6 +66,14 @@ class SQLAlchemyOrgUnitRepository(OrgUnitRepository):
                 timezone=org_unit.timezone,
                 is_active=org_unit.is_active,
                 attributes=org_unit.attributes,
+                working_hours=org_unit.working_hours,
+                latitude=org_unit.latitude,
+                longitude=org_unit.longitude,
+                is_public=org_unit.is_public,
+                public_status=org_unit.public_status.value,
+                opening_date=org_unit.opening_date,
+                public_group=org_unit.public_group,
+                sort_order=org_unit.sort_order,
                 updated_at=org_unit.updated_at,
             )
         )
@@ -199,4 +216,12 @@ class SQLAlchemyOrgUnitRepository(OrgUnitRepository):
             attributes=row["attributes"] or {},
             created_at=row["created_at"],
             updated_at=row["updated_at"],
+            working_hours=row["working_hours"] or [],
+            latitude=row["latitude"],
+            longitude=row["longitude"],
+            is_public=row["is_public"],
+            public_status=OrgUnitPublicStatus(row["public_status"]),
+            opening_date=row["opening_date"],
+            public_group=row["public_group"],
+            sort_order=row["sort_order"],
         )

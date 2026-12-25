@@ -6,16 +6,18 @@
       <template v-else-if="active">
         <div class="menu-layout">
           <div>
-            <div class="kicker">Меню кафе</div>
-            <h1 class="menu-title">Что будем заказывать?</h1>
-            <p class="menu-lead">
-              Готовим каждый день. Мясные блюда — из продуктов собственного
-              производства.
-            </p>
-            <p class="menu-pickup">
-              <AppIcon name="pin" :size="16" />
-              Самовывоз из кафе{{ active.name ? ` «${active.name}»` : "" }}
-            </p>
+            <div class="menu-head">
+              <p class="eyebrow">Меню кафе</p>
+              <h1 class="menu-title">Что будем заказывать?</h1>
+              <p class="menu-lead">
+                Готовим каждый день. Мясные блюда — из продуктов собственного
+                производства.
+              </p>
+              <p class="menu-pickup">
+                <AppIcon name="pin" :size="16" />
+                Самовывоз из кафе{{ active.name ? ` «${active.name}»` : "" }}
+              </p>
+            </div>
 
             <nav v-if="categories.length > 1" class="categories">
               <button
@@ -54,15 +56,17 @@
       </template>
 
       <template v-else-if="cafes.length">
-        <div class="kicker">Кафе</div>
-        <h1 class="menu-title">Выберите кафе</h1>
+        <div class="menu-head">
+          <p class="eyebrow">Кафе</p>
+          <h1 class="menu-title">Выберите кафе</h1>
+        </div>
 
         <div class="dish-grid">
           <NuxtLink
             v-for="cafe in cafes"
             :key="cafe.id"
             :to="`/?cafe=${cafe.code}`"
-            class="card"
+            class="card cafe-option"
           >
             <div class="card__title">{{ cafe.name }}</div>
             <div class="muted">{{ cafe.address || "Адрес уточняется" }}</div>

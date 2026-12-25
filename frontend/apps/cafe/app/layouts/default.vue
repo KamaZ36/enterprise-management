@@ -2,14 +2,18 @@
   <div class="shell">
     <header class="top">
       <div class="wrap top__inner">
-        <NuxtLink to="/" class="brand">
-          <span class="brand__text">Мясная деревня</span>
+        <NuxtLink to="/" class="brand" aria-label="Мясная деревня — меню кафе">
+          <span class="brand-mark" aria-hidden="true">МД</span>
+          <span class="brand__text">
+            <span class="brand__name">Мясная деревня</span>
+            <span class="brand__tagline">кафе · самовывоз</span>
+          </span>
         </NuxtLink>
 
-        <nav class="nav">
-          <NuxtLink to="/" class="is-active">Кафе</NuxtLink>
+        <nav class="nav" aria-label="Навигация">
+          <NuxtLink to="/" class="is-active">Меню</NuxtLink>
           <a :href="landingUrl">Магазины</a>
-          <a :href="landingUrl">О компании</a>
+          <a :href="`${landingUrl}#company`">О компании</a>
           <a :href="`${landingUrl}#contacts`">Контакты</a>
         </nav>
 
@@ -17,6 +21,7 @@
           <select
             v-if="cafes.length > 1"
             class="select"
+            aria-label="Выбор кафе"
             :value="active?.code ?? ''"
             @change="onSelect"
           >
@@ -61,22 +66,61 @@
     </main>
 
     <footer class="bottom">
-      <div class="wrap bottom__inner">
-        <div>
-          <div class="brand__text">Мясная деревня</div>
-          <div class="muted">Кафе и магазины</div>
+      <div class="wrap footer-grid">
+        <div class="footer-brand">
+          <div class="footer-brand__logo">
+            <span class="brand-mark" aria-hidden="true">МД</span>
+            <span class="footer-brand__name">Мясная деревня</span>
+          </div>
+          <p>
+            Кафе при собственном производстве. Мясные блюда из нашей продукции
+            и другие позиции на каждый день.
+          </p>
         </div>
 
-        <div class="bottom__contacts">
-          <NuxtLink to="/orders">Мои заказы</NuxtLink>
-          <a :href="landingUrl">На главную</a>
+        <div class="footer-col">
+          <h3>Кафе</h3>
+          <ul>
+            <li><NuxtLink to="/">Меню</NuxtLink></li>
+            <li><NuxtLink to="/cart">Корзина</NuxtLink></li>
+            <li><NuxtLink to="/orders">Мои заказы</NuxtLink></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Мясная деревня</h3>
+          <ul>
+            <li><a :href="landingUrl">На главную</a></li>
+            <li><a :href="`${landingUrl}#shops`">Магазины</a></li>
+            <li><NuxtLink to="/legal">Реквизиты</NuxtLink></li>
+          </ul>
+        </div>
+
+        <div class="footer-col">
+          <h3>Контакты</h3>
+          <ul class="footer-contacts">
+            <li>
+              <AppIcon name="phone" :size="15" />
+              <span>{{ company.phone || "Укажите телефон" }}</span>
+            </li>
+            <li>
+              <AppIcon name="pin" :size="15" />
+              <span>{{ company.address || "Укажите адрес" }}</span>
+            </li>
+            <li>
+              <AppIcon name="clock" :size="15" />
+              <span>{{ company.hours || "Укажите часы работы" }}</span>
+            </li>
+          </ul>
         </div>
       </div>
 
-      <div class="wrap muted small">
-        {{ company.legalName }} · ИНН {{ company.inn }} · ОГРНИП
-        {{ company.ogrnip }} ·
-        <NuxtLink to="/legal">Реквизиты</NuxtLink>
+      <div class="wrap footer-bottom">
+        <p>© {{ new Date().getFullYear() }} Мясная деревня</p>
+        <p>
+          {{ company.legalName }} · ИНН {{ company.inn }} · ОГРНИП
+          {{ company.ogrnip }}
+        </p>
       </div>
     </footer>
 
@@ -131,7 +175,6 @@ async function logout(): Promise<void> {
   clearSession();
   await navigateTo("/");
 }
-
 
 watch(
   [cafes, code],

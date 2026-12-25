@@ -10,6 +10,9 @@ from myasnaya_derevnya.modules.business.application.interactors.get_cafe_list im
 from myasnaya_derevnya.modules.business.application.interactors.list_org_units import (
     ListOrgUnitsInteractor,
 )
+from myasnaya_derevnya.modules.business.application.interactors.list_public_locations import (
+    ListPublicLocationsInteractor,
+)
 from myasnaya_derevnya.modules.business.application.interactors.update_org_unit import (
     UpdateOrgUnitInteractor,
 )
@@ -52,4 +55,7 @@ class BusinessDepProvider(Provider):
     list_org_units_interactor = provide(ListOrgUnitsInteractor, scope=Scope.REQUEST)
     cafe_list_org_units_interactor = provide(
         CafeListOrgUnitsInteractor, scope=Scope.REQUEST
+    )
+    list_public_locations_interactor = provide(
+        ListPublicLocationsInteractor, scope=Scope.REQUEST
     )

@@ -102,6 +102,29 @@
             <el-descriptions-item label="Телефон">
               {{ selected.phone_number ?? "—" }}
             </el-descriptions-item>
+            <el-descriptions-item label="На сайте">
+              <el-tag :type="selected.is_public ? 'success' : 'info'" effect="light">
+                {{ selected.is_public ? "показывается" : "скрыто" }}
+              </el-tag>
+              <span v-if="selected.is_public" class="hint-inline">
+                {{ publicStatusLabel(selected.public_status) }}
+              </span>
+            </el-descriptions-item>
+            <el-descriptions-item label="Часы работы">
+              {{ formatHours(selected.working_hours ?? []) }}
+            </el-descriptions-item>
+            <el-descriptions-item label="Координаты">
+              {{ formatCoordinates(selected.latitude, selected.longitude) }}
+            </el-descriptions-item>
+            <el-descriptions-item label="Группа точек">
+              {{ selected.public_group ?? "—" }}
+            </el-descriptions-item>
+            <el-descriptions-item label="Дата открытия">
+              {{ formatDate(selected.opening_date) }}
+            </el-descriptions-item>
+            <el-descriptions-item label="Порядок">
+              {{ selected.sort_order }}
+            </el-descriptions-item>
             <el-descriptions-item label="Статус">
               <el-tag :type="selected.is_active ? 'success' : 'info'" effect="light">
                 {{ selected.is_active ? "активно" : "закрыто" }}
@@ -117,7 +140,7 @@
       </el-card>
     </div>
 
-    <el-dialog v-model="editOpen" title="Изменить подразделение" width="640">
+    <el-dialog v-model="editOpen" title="Изменить подразделение" width="720" class="org-dialog">
       <el-form label-position="top" @submit.prevent>
         <el-form-item label="Название">
           <el-input v-model="editForm.name" />
@@ -130,6 +153,116 @@
         <el-form-item label="Телефон">
           <el-input v-model="editForm.phone_number" />
         </el-form-item>
+
+        <el-divider content-position="left">На сайте</el-divider>
+
+        <el-form-item label="Показывать на сайте">
+          <el-switch v-model="editForm.is_public" />
+          <span class="hint">На лендинг попадают только магазины и кафе с этим флагом</span>
+        </el-form-item>
+
+        <div class="form-grid">
+          <el-form-item label="Статус на сайте">
+            <el-select v-model="editForm.public_status" style="width: 100%">
+              <el-option
+                v-for="(title, code) in PUBLIC_STATUSES"
+                :key="code"
+                :label="title"
+                :value="code"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="Дата открытия">
+            <el-date-picker
+              v-model="editForm.opening_date"
+              type="date"
+              value-format="YYYY-MM-DD"
+              placeholder="Если известна"
+              clearable
+              style="width: 100%"
+            />
+          </el-form-item>
+        </div>
+
+        <el-form-item label="Часы работы">
+          <div class="hours">
+            <div
+              v-for="(row, index) in editForm.working_hours"
+              :key="index"
+              class="hours__row"
+            >
+              <el-select
+                v-model="row.days"
+                multiple
+                collapse-tags
+                placeholder="Дни недели"
+                style="width: 205px"
+              >
+                <el-option
+                  v-for="day in WEEK_DAYS"
+                  :key="day.value"
+                  :label="day.label"
+                  :value="day.value"
+                />
+              </el-select>
+              <el-time-select
+                v-model="row.opens"
+                start="00:00"
+                step="00:30"
+                end="23:30"
+                placeholder="Открытие"
+                style="width: 125px"
+              />
+              <span class="hours__dash">—</span>
+              <el-time-select
+                v-model="row.closes"
+                start="00:00"
+                step="00:30"
+                end="23:30"
+                placeholder="Закрытие"
+                style="width: 125px"
+              />
+              <el-button
+                text
+                type="danger"
+                @click="removeHours(editForm.working_hours, index)"
+              >
+                Удалить
+              </el-button>
+            </div>
+            <el-button size="small" @click="addHours(editForm.working_hours)">
+              Добавить интервал
+            </el-button>
+          </div>
+        </el-form-item>
+
+        <div class="form-grid">
+          <el-form-item label="Широта">
+            <el-input v-model="editForm.latitude" placeholder="51.123456" />
+          </el-form-item>
+          <el-form-item label="Долгота">
+            <el-input v-model="editForm.longitude" placeholder="40.123456" />
+          </el-form-item>
+        </div>
+
+        <div class="form-grid">
+          <el-form-item label="Группа точек">
+            <el-input
+              v-model="editForm.public_group"
+              placeholder="gribanovsky"
+            />
+          </el-form-item>
+          <el-form-item label="Порядок на сайте">
+            <el-input-number v-model="editForm.sort_order" :min="0" />
+          </el-form-item>
+        </div>
+        <p class="hint">
+          Одинаковая группа объединяет магазин и кафе в одном здании в одну
+          карточку. Адрес и координаты можно заполнить у любого подразделения
+          группы.
+        </p>
+
+        <el-divider content-position="left">Учёт</el-divider>
 
         <el-form-item label="Статус">
           <el-switch v-model="editForm.is_active" />
@@ -145,7 +278,7 @@
       </template>
     </el-dialog>
 
-    <el-dialog v-model="createOpen" title="Новое подразделение" width="640">
+    <el-dialog v-model="createOpen" title="Новое подразделение" width="720" class="org-dialog">
       <el-form label-position="top" @submit.prevent>
         <el-form-item label="Родительская папка">
           <el-select v-model="form.parent_id" placeholder="Выберите родителя" style="width: 100%">
@@ -184,6 +317,106 @@
           <el-input v-model="form.address" />
         </el-form-item>
 
+        <el-divider content-position="left">На сайте</el-divider>
+
+        <el-form-item label="Показывать на сайте">
+          <el-switch v-model="form.is_public" />
+          <span class="hint">На лендинг попадают только магазины и кафе с этим флагом</span>
+        </el-form-item>
+
+        <div class="form-grid">
+          <el-form-item label="Статус на сайте">
+            <el-select v-model="form.public_status" style="width: 100%">
+              <el-option
+                v-for="(title, code) in PUBLIC_STATUSES"
+                :key="code"
+                :label="title"
+                :value="code"
+              />
+            </el-select>
+          </el-form-item>
+          <el-form-item label="Дата открытия">
+            <el-date-picker
+              v-model="form.opening_date"
+              type="date"
+              value-format="YYYY-MM-DD"
+              placeholder="Если известна"
+              clearable
+              style="width: 100%"
+            />
+          </el-form-item>
+        </div>
+
+        <el-form-item label="Часы работы">
+          <div class="hours">
+            <div
+              v-for="(row, index) in form.working_hours"
+              :key="index"
+              class="hours__row"
+            >
+              <el-select
+                v-model="row.days"
+                multiple
+                collapse-tags
+                placeholder="Дни недели"
+                style="width: 205px"
+              >
+                <el-option
+                  v-for="day in WEEK_DAYS"
+                  :key="day.value"
+                  :label="day.label"
+                  :value="day.value"
+                />
+              </el-select>
+              <el-time-select
+                v-model="row.opens"
+                start="00:00"
+                step="00:30"
+                end="23:30"
+                placeholder="Открытие"
+                style="width: 125px"
+              />
+              <span class="hours__dash">—</span>
+              <el-time-select
+                v-model="row.closes"
+                start="00:00"
+                step="00:30"
+                end="23:30"
+                placeholder="Закрытие"
+                style="width: 125px"
+              />
+              <el-button
+                text
+                type="danger"
+                @click="removeHours(form.working_hours, index)"
+              >
+                Удалить
+              </el-button>
+            </div>
+            <el-button size="small" @click="addHours(form.working_hours)">
+              Добавить интервал
+            </el-button>
+          </div>
+        </el-form-item>
+
+        <div class="form-grid">
+          <el-form-item label="Широта">
+            <el-input v-model="form.latitude" placeholder="51.123456" />
+          </el-form-item>
+          <el-form-item label="Долгота">
+            <el-input v-model="form.longitude" placeholder="40.123456" />
+          </el-form-item>
+        </div>
+
+        <div class="form-grid">
+          <el-form-item label="Группа точек">
+            <el-input v-model="form.public_group" placeholder="gribanovsky" />
+          </el-form-item>
+          <el-form-item label="Порядок на сайте">
+            <el-input-number v-model="form.sort_order" :min="0" />
+          </el-form-item>
+        </div>
+
         <el-alert v-if="createError" :title="createError" type="error" :closable="false" show-icon />
       </el-form>
 
@@ -203,15 +436,27 @@
 </template>
 
 <script setup lang="ts">
-
 import { CAN } from "~/utils/access";
 
-definePageMeta({ permissions: CAN.orgUnitsOpen });
 import { Folder, FolderOpened } from "@element-plus/icons-vue";
 import type { components } from "@md/api-client";
 
+definePageMeta({ permissions: CAN.orgUnitsOpen });
+
 type OrgUnit = components["schemas"]["OrgUnitSchema"];
 type OrgUnitNode = OrgUnit & { children: OrgUnitNode[] };
+type PublicStatus = "open" | "coming_soon";
+type WorkingHourDraft = { days: number[]; opens: string; closes: string };
+type PublicFormFields = {
+  working_hours: WorkingHourDraft[];
+  latitude: string;
+  longitude: string;
+  is_public: boolean;
+  public_status: PublicStatus;
+  opening_date: string;
+  public_group: string;
+  sort_order: number;
+};
 
 const ORG_UNIT_TYPES: Record<string, string> = {
   root: "Компания",
@@ -220,6 +465,23 @@ const ORG_UNIT_TYPES: Record<string, string> = {
   cafe: "Кафе",
   shop: "Магазин",
 };
+
+const PUBLIC_STATUSES: Record<string, string> = {
+  open: "Открыто",
+  coming_soon: "Скоро открытие",
+};
+
+const WEEK_DAYS = [
+  { value: 1, label: "Пн" },
+  { value: 2, label: "Вт" },
+  { value: 3, label: "Ср" },
+  { value: 4, label: "Чт" },
+  { value: 5, label: "Пт" },
+  { value: 6, label: "Сб" },
+  { value: 7, label: "Вс" },
+];
+
+const DAY_LABELS = ["", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб", "Вс"];
 
 const api = useApi();
 const { can } = useCurrentUser();
@@ -243,6 +505,14 @@ const editForm = reactive({
   address: "",
   phone_number: "",
   is_active: true,
+  working_hours: [] as WorkingHourDraft[],
+  latitude: "",
+  longitude: "",
+  is_public: false,
+  public_status: "open" as PublicStatus,
+  opening_date: "",
+  public_group: "",
+  sort_order: 0,
 });
 const saving = ref(false);
 const createError = ref("");
@@ -254,6 +524,14 @@ const form = reactive({
   name: "",
   address: "",
   phone_number: "",
+  working_hours: [] as WorkingHourDraft[],
+  latitude: "",
+  longitude: "",
+  is_public: false,
+  public_status: "open" as PublicStatus,
+  opening_date: "",
+  public_group: "",
+  sort_order: 0,
 });
 
 const tree = computed<OrgUnitNode[]>(() => {
@@ -277,6 +555,10 @@ const tree = computed<OrgUnitNode[]>(() => {
 
 function typeLabel(code: string): string {
   return ORG_UNIT_TYPES[code] ?? code;
+}
+
+function publicStatusLabel(code: string): string {
+  return PUBLIC_STATUSES[code] ?? code;
 }
 
 function parentName(parentId: string | null): string {
@@ -311,6 +593,150 @@ function toggleExpand(): void {
 
 function select(data: OrgUnit): void {
   selected.value = data;
+}
+
+function addHours(list: WorkingHourDraft[]): void {
+  list.push({ days: [1, 2, 3, 4, 5], opens: "09:00", closes: "18:00" });
+}
+
+function removeHours(list: WorkingHourDraft[], index: number): void {
+  list.splice(index, 1);
+}
+
+function formatDays(days: number[]): string {
+  const sorted = [...new Set(days)]
+    .filter((day) => day >= 1 && day <= 7)
+    .sort((a, b) => a - b);
+
+  if (!sorted.length) {
+    return "";
+  }
+  if (sorted.length === 7) {
+    return "Ежедневно";
+  }
+
+  const parts: string[] = [];
+  let start = sorted[0]!;
+  let previous = start;
+
+  for (let index = 1; index < sorted.length; index += 1) {
+    const day = sorted[index]!;
+    if (day === previous + 1) {
+      previous = day;
+      continue;
+    }
+
+    parts.push(
+      start === previous
+        ? DAY_LABELS[start]!
+        : `${DAY_LABELS[start]}–${DAY_LABELS[previous]}`,
+    );
+    start = day;
+    previous = day;
+  }
+
+  parts.push(
+    start === previous
+      ? DAY_LABELS[start]!
+      : `${DAY_LABELS[start]}–${DAY_LABELS[previous]}`,
+  );
+
+  return parts.join(", ");
+}
+
+function formatHours(hours: WorkingHourDraft[]): string {
+  if (!hours.length) {
+    return "—";
+  }
+
+  return hours
+    .map((interval) => {
+      const days = formatDays(interval.days);
+      return `${days} ${interval.opens}–${interval.closes}`;
+    })
+    .join("; ");
+}
+
+function formatDate(value: string | null | undefined): string {
+  if (!value) {
+    return "—";
+  }
+
+  const date = new Date(`${value}T00:00:00`);
+
+  return Number.isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString("ru-RU");
+}
+
+function formatCoordinates(
+  latitude: number | null | undefined,
+  longitude: number | null | undefined,
+): string {
+  if (latitude == null || longitude == null) {
+    return "—";
+  }
+
+  return `${latitude}, ${longitude}`;
+}
+
+function parseCoordinate(
+  value: string,
+  label: string,
+  min: number,
+  max: number,
+): number | null {
+  const raw = value.trim().replace(",", ".");
+
+  if (!raw) {
+    return null;
+  }
+
+  const parsed = Number(raw);
+
+  if (!Number.isFinite(parsed) || parsed < min || parsed > max) {
+    throw new Error(`${label}: укажите число от ${min} до ${max}`);
+  }
+
+  return parsed;
+}
+
+function normalizeHours(rows: WorkingHourDraft[]): WorkingHourDraft[] {
+  return rows.map((row) => {
+    if (!row.days.length || !row.opens || !row.closes) {
+      throw new Error("Заполните дни и время в расписании");
+    }
+
+    return {
+      days: [...row.days].sort((a, b) => a - b),
+      opens: row.opens,
+      closes: row.closes,
+    };
+  });
+}
+
+function buildPublicFields(values: PublicFormFields) {
+  return {
+    working_hours: normalizeHours(values.working_hours),
+    latitude: parseCoordinate(values.latitude, "Широта", -90, 90),
+    longitude: parseCoordinate(values.longitude, "Долгота", -180, 180),
+    is_public: values.is_public,
+    public_status: values.public_status,
+    opening_date: values.opening_date || null,
+    public_group: values.public_group.trim() || null,
+    sort_order: values.sort_order,
+  };
+}
+
+function resetPublicFields(target: PublicFormFields): void {
+  target.working_hours = [];
+  target.latitude = "";
+  target.longitude = "";
+  target.is_public = false;
+  target.public_status = "open";
+  target.opening_date = "";
+  target.public_group = "";
+  target.sort_order = 0;
 }
 
 function reasonOf(status: number, fallback: string): string {
@@ -359,6 +785,7 @@ function openCreate(): void {
   form.name = "";
   form.address = "";
   form.phone_number = "";
+  resetPublicFields(form);
   createOpen.value = true;
 }
 
@@ -367,6 +794,7 @@ async function createUnit(): Promise<void> {
   createError.value = "";
 
   try {
+    const publicFields = buildPublicFields(form);
     const { response } = await api.POST("/api/business/org-units", {
       body: {
         parent_id: form.parent_id,
@@ -375,7 +803,8 @@ async function createUnit(): Promise<void> {
         name: form.name.trim(),
         address: form.address.trim() || null,
         phone_number: form.phone_number.trim() || null,
-      },
+        ...publicFields,
+      } as never,
     });
 
     if (!response.ok) {
@@ -409,9 +838,21 @@ function openEdit(): void {
   editForm.address = current.address ?? "";
   editForm.phone_number = current.phone_number ?? "";
   editForm.is_active = current.is_active;
+  editForm.working_hours = (current.working_hours ?? []).map((interval) => ({
+    days: [...interval.days],
+    opens: interval.opens,
+    closes: interval.closes,
+  }));
+  editForm.latitude = current.latitude != null ? String(current.latitude) : "";
+  editForm.longitude =
+    current.longitude != null ? String(current.longitude) : "";
+  editForm.is_public = current.is_public;
+  editForm.public_status = current.public_status as PublicStatus;
+  editForm.opening_date = current.opening_date ?? "";
+  editForm.public_group = current.public_group ?? "";
+  editForm.sort_order = current.sort_order ?? 0;
   editOpen.value = true;
 }
-
 
 async function saveEdit(): Promise<void> {
   const current = selected.value;
@@ -419,29 +860,58 @@ async function saveEdit(): Promise<void> {
     return;
   }
 
-  const body: Record<string, unknown> = {};
-  if (editForm.name.trim() !== current.name) {
-    body.name = editForm.name.trim();
-  }
-  if (editForm.address.trim() !== (current.address ?? "")) {
-    body.address = editForm.address.trim() || null;
-  }
-  if (editForm.phone_number.trim() !== (current.phone_number ?? "")) {
-    body.phone_number = editForm.phone_number.trim() || null;
-  }
-  if (editForm.is_active !== current.is_active) {
-    body.is_active = editForm.is_active;
-  }
-
-  if (!Object.keys(body).length) {
-    editOpen.value = false;
-    return;
-  }
-
   saving.value = true;
   editError.value = "";
 
   try {
+    const body: Record<string, unknown> = {};
+    if (editForm.name.trim() !== current.name) {
+      body.name = editForm.name.trim();
+    }
+    if (editForm.address.trim() !== (current.address ?? "")) {
+      body.address = editForm.address.trim() || null;
+    }
+    if (editForm.phone_number.trim() !== (current.phone_number ?? "")) {
+      body.phone_number = editForm.phone_number.trim() || null;
+    }
+    if (editForm.is_active !== current.is_active) {
+      body.is_active = editForm.is_active;
+    }
+
+    const publicFields = buildPublicFields(editForm);
+    if (
+      JSON.stringify(publicFields.working_hours) !==
+      JSON.stringify(current.working_hours ?? [])
+    ) {
+      body.working_hours = publicFields.working_hours;
+    }
+    if (publicFields.latitude !== (current.latitude ?? null)) {
+      body.latitude = publicFields.latitude;
+    }
+    if (publicFields.longitude !== (current.longitude ?? null)) {
+      body.longitude = publicFields.longitude;
+    }
+    if (publicFields.is_public !== current.is_public) {
+      body.is_public = publicFields.is_public;
+    }
+    if (publicFields.public_status !== current.public_status) {
+      body.public_status = publicFields.public_status;
+    }
+    if (publicFields.opening_date !== (current.opening_date ?? null)) {
+      body.opening_date = publicFields.opening_date;
+    }
+    if (publicFields.public_group !== (current.public_group ?? null)) {
+      body.public_group = publicFields.public_group;
+    }
+    if (publicFields.sort_order !== current.sort_order) {
+      body.sort_order = publicFields.sort_order;
+    }
+
+    if (!Object.keys(body).length) {
+      editOpen.value = false;
+      return;
+    }
+
     const { response, error: failure } = await api.PATCH(
       "/api/business/org-units/{org_unit_id}",
       {
@@ -466,7 +936,6 @@ async function saveEdit(): Promise<void> {
     saving.value = false;
   }
 }
-
 
 onMounted(async () => {
   await load();
@@ -533,5 +1002,41 @@ onMounted(async () => {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0 16px;
+}
+
+.hint {
+  display: block;
+  margin: 4px 0 0;
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.hint-inline {
+  margin-left: 8px;
+  color: #909399;
+  font-size: 12px;
+}
+
+.hours {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+}
+
+.hours__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hours__dash {
+  color: #909399;
+}
+
+:deep(.org-dialog .el-dialog__body) {
+  max-height: 70vh;
+  overflow-y: auto;
 }
 </style>

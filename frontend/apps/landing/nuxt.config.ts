@@ -58,7 +58,7 @@ export default defineNuxtConfig({
       title: "Мясная деревня — производство, магазины, кафе",
       htmlAttrs: { lang: "ru" },
       meta: [
-        { name: "theme-color", content: "#17110e" },
+        { name: "theme-color", content: "#fbf6ef" },
         {
           name: "description",
           content:

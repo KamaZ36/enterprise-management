@@ -254,9 +254,9 @@ function thumbFor(line: CartLine): string {
   align-items: center;
   gap: 12px;
   padding: 11px 14px;
-  border: 1px solid var(--line-soft);
+  border: 1px solid var(--line);
   border-radius: 14px;
-  background: rgb(0 0 0 / 22%);
+  background: var(--paper-2);
   cursor: pointer;
   transition:
     border-color 0.2s,
@@ -266,8 +266,8 @@ function thumbFor(line: CartLine): string {
 }
 
 .fulfillment__option:hover {
-  border-color: var(--edge-strong);
-  background: rgb(0 0 0 / 32%);
+  border-color: var(--line-strong);
+  background: var(--paper);
 }
 
 .fulfillment__option:active {
@@ -276,10 +276,10 @@ function thumbFor(line: CartLine): string {
 
 .fulfillment__option.is-active {
   border-color: var(--accent);
-  background: rgb(200 118 58 / 12%);
+  background: rgb(185 122 66 / 10%);
   box-shadow:
-    0 0 0 3px rgb(200 118 58 / 14%),
-    inset 0 0 0 1px rgb(200 118 58 / 28%);
+    0 0 0 3px rgb(185 122 66 / 14%),
+    inset 0 0 0 1px rgb(185 122 66 / 26%);
 }
 
 .fulfillment__input {
@@ -291,7 +291,7 @@ function thumbFor(line: CartLine): string {
 }
 
 .fulfillment__option:has(.fulfillment__input:focus-visible) {
-  outline: 2px solid var(--accent-soft);
+  outline: 2px solid var(--accent-deep);
   outline-offset: 2px;
 }
 
@@ -304,7 +304,7 @@ function thumbFor(line: CartLine): string {
 }
 
 .fulfillment__option.is-active .fulfillment__icon {
-  color: var(--accent-soft);
+  color: var(--accent-deep);
 }
 
 .fulfillment__text {
@@ -332,9 +332,9 @@ function thumbFor(line: CartLine): string {
   margin-left: auto;
   place-items: center;
   border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 4px 12px rgb(200 118 58 / 40%);
-  color: #fff6ef;
+  background: var(--ink);
+  box-shadow: 0 4px 12px rgb(34 21 14 / 22%);
+  color: var(--gold-soft);
   opacity: 0;
   transform: scale(0.5);
   transition:
@@ -358,8 +358,8 @@ function thumbFor(line: CartLine): string {
 }
 
 .fulfillment__option--disabled:hover {
-  border-color: var(--line-soft);
-  background: rgb(0 0 0 / 22%);
+  border-color: var(--line);
+  background: var(--paper-2);
 }
 
 .fulfillment__option--disabled:active {

@@ -210,7 +210,7 @@ onBeforeUnmount(() => {
   z-index: 80;
   display: grid;
   padding: 24px;
-  background: rgb(10 7 5 / 72%);
+  background: rgb(34 21 14 / 58%);
   inset: 0;
   place-items: center;
   backdrop-filter: blur(7px);
@@ -221,12 +221,10 @@ onBeforeUnmount(() => {
   width: 100%;
   max-width: 420px;
   padding: 34px 30px 30px;
-  border: 1px solid var(--edge-strong);
-  border-radius: 20px;
-  background: linear-gradient(180deg, var(--surface-2), var(--surface));
-  box-shadow:
-    inset 0 1px 0 rgb(255 226 196 / 8%),
-    0 30px 80px rgb(0 0 0 / 62%);
+  border: 1px solid var(--line);
+  border-radius: 24px;
+  background: var(--paper);
+  box-shadow: var(--shadow-lg);
 }
 
 .auth__close {
@@ -246,8 +244,8 @@ onBeforeUnmount(() => {
 }
 
 .auth__close:hover {
-  background: rgb(255 255 255 / 6%);
-  color: var(--text);
+  background: var(--bg-soft);
+  color: var(--ink);
 }
 
 .auth__close :deep(.app-icon) {

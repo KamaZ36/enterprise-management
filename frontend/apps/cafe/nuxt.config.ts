@@ -3,7 +3,23 @@ export default defineNuxtConfig({
   devServer: { port: 3002, host: "127.0.0.1" },
   ssr: false,
   devtools: { enabled: false },
-  css: ["~/assets/css/main.css", "~/assets/css/cafe.css"],
+  css: [
+    // Кириллица + латиница, только нужные начертания. Self-hosted, без внешних запросов.
+    "@fontsource/lora/cyrillic-400.css",
+    "@fontsource/lora/cyrillic-500.css",
+    "@fontsource/lora/cyrillic-600.css",
+    "@fontsource/lora/latin-400.css",
+    "@fontsource/lora/latin-500.css",
+    "@fontsource/lora/latin-600.css",
+    "@fontsource/golos-text/cyrillic-400.css",
+    "@fontsource/golos-text/cyrillic-500.css",
+    "@fontsource/golos-text/cyrillic-600.css",
+    "@fontsource/golos-text/latin-400.css",
+    "@fontsource/golos-text/latin-500.css",
+    "@fontsource/golos-text/latin-600.css",
+    "~/assets/css/main.css",
+    "~/assets/css/cafe.css",
+  ],
   build: {
     transpile: ["@md/api-client", "@md/money"],
   },
@@ -38,7 +54,7 @@ export default defineNuxtConfig({
       title: "Мясная деревня — кафе",
       htmlAttrs: { lang: "ru" },
       meta: [
-        { name: "theme-color", content: "#17110e" },
+        { name: "theme-color", content: "#fbf6ef" },
         {
           name: "description",
           content: "Меню кафе «Мясная деревня»: заказ и самовывоз.",

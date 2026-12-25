@@ -1,11 +1,16 @@
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from uuid import UUID, uuid7
 
 from myasnaya_derevnya.core.types.phone_number import PhoneNumber
 from myasnaya_derevnya.utils import get_datetime_utc
+
+
+class OrgUnitPublicStatus(StrEnum):
+    OPEN = "open"
+    COMING_SOON = "coming_soon"
 
 
 class OrgUnitType(StrEnum):
@@ -42,6 +47,14 @@ class OrgUnit:
         attributes: dict,
         created_at: datetime,
         updated_at: datetime,
+        working_hours: list[dict] | None = None,
+        latitude: float | None = None,
+        longitude: float | None = None,
+        is_public: bool = False,
+        public_status: OrgUnitPublicStatus = OrgUnitPublicStatus.OPEN,
+        opening_date: date | None = None,
+        public_group: str | None = None,
+        sort_order: int = 0,
     ) -> None:
         self._id = id
         self._parent_id = parent_id
@@ -55,6 +68,14 @@ class OrgUnit:
         self._attributes = attributes
         self._created_at = created_at
         self._updated_at = updated_at
+        self._working_hours = working_hours or []
+        self._latitude = latitude
+        self._longitude = longitude
+        self._is_public = is_public
+        self._public_status = public_status
+        self._opening_date = opening_date
+        self._public_group = public_group
+        self._sort_order = sort_order
 
     @classmethod
     def create_root(
@@ -86,6 +107,14 @@ class OrgUnit:
         phone_number: PhoneNumber | None = None,
         timezone: str | None = None,
         attributes: dict | None = None,
+        working_hours: list[dict] | None = None,
+        latitude: float | None = None,
+        longitude: float | None = None,
+        is_public: bool = False,
+        public_status: OrgUnitPublicStatus = OrgUnitPublicStatus.OPEN,
+        opening_date: date | None = None,
+        public_group: str | None = None,
+        sort_order: int = 0,
     ) -> OrgUnit:
         return cls._create(
             parent_id=parent_id,
@@ -96,6 +125,14 @@ class OrgUnit:
             phone_number=phone_number,
             timezone=timezone,
             attributes=attributes,
+            working_hours=working_hours,
+            latitude=latitude,
+            longitude=longitude,
+            is_public=is_public,
+            public_status=public_status,
+            opening_date=opening_date,
+            public_group=public_group,
+            sort_order=sort_order,
         )
 
     @classmethod
@@ -109,6 +146,14 @@ class OrgUnit:
         phone_number: PhoneNumber | None,
         timezone: str | None,
         attributes: dict | None,
+        working_hours: list[dict] | None = None,
+        latitude: float | None = None,
+        longitude: float | None = None,
+        is_public: bool = False,
+        public_status: OrgUnitPublicStatus = OrgUnitPublicStatus.OPEN,
+        opening_date: date | None = None,
+        public_group: str | None = None,
+        sort_order: int = 0,
     ) -> OrgUnit:
         now = get_datetime_utc()
         return cls(
@@ -124,6 +169,14 @@ class OrgUnit:
             attributes=attributes or {},
             created_at=now,
             updated_at=now,
+            working_hours=working_hours,
+            latitude=latitude,
+            longitude=longitude,
+            is_public=is_public,
+            public_status=public_status,
+            opening_date=opening_date,
+            public_group=public_group,
+            sort_order=sort_order,
         )
 
     @property
@@ -167,6 +220,38 @@ class OrgUnit:
         return self._attributes
 
     @property
+    def working_hours(self) -> list[dict]:
+        return self._working_hours
+
+    @property
+    def latitude(self) -> float | None:
+        return self._latitude
+
+    @property
+    def longitude(self) -> float | None:
+        return self._longitude
+
+    @property
+    def is_public(self) -> bool:
+        return self._is_public
+
+    @property
+    def public_status(self) -> OrgUnitPublicStatus:
+        return self._public_status
+
+    @property
+    def opening_date(self) -> date | None:
+        return self._opening_date
+
+    @property
+    def public_group(self) -> str | None:
+        return self._public_group
+
+    @property
+    def sort_order(self) -> int:
+        return self._sort_order
+
+    @property
     def created_at(self) -> datetime:
         return self._created_at
 
@@ -193,6 +278,28 @@ class OrgUnit:
     ) -> None:
         self._address = address
         self._phone_number = phone_number
+        self._updated_at = get_datetime_utc()
+
+    def change_public_profile(
+        self,
+        *,
+        working_hours: list[dict],
+        latitude: float | None,
+        longitude: float | None,
+        is_public: bool,
+        public_status: OrgUnitPublicStatus,
+        opening_date: date | None,
+        public_group: str | None,
+        sort_order: int,
+    ) -> None:
+        self._working_hours = working_hours
+        self._latitude = latitude
+        self._longitude = longitude
+        self._is_public = is_public
+        self._public_status = public_status
+        self._opening_date = opening_date
+        self._public_group = public_group
+        self._sort_order = sort_order
         self._updated_at = get_datetime_utc()
 
     def deactivate(self) -> None:

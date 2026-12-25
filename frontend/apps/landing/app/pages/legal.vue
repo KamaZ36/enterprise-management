@@ -74,7 +74,7 @@ const rows = computed(() => {
   grid-template-columns: 170px 1fr;
   gap: 20px;
   padding-bottom: 14px;
-  border-bottom: 1px solid var(--edge);
+  border-bottom: 1px solid var(--line);
 }
 
 .requisites dt {
@@ -86,7 +86,7 @@ const rows = computed(() => {
 }
 
 .requisites a {
-  color: var(--accent-soft);
+  color: var(--accent-deep);
 }
 
 @media (max-width: 560px) {
